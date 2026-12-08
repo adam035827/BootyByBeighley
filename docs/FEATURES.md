@@ -441,3 +441,178 @@ The authentication infrastructure is scaffolded but **NOT fully implemented**. T
 - All frontend auth flows
 
 **Unblock path**: Complete Azure AD B2C configuration in `Program.cs` and frontend login flow implementation
+
+---
+
+# Implementation Audit (2026-12-08)
+
+This audit reflects the source currently present in `backend/src/` and `frontend/app/`, not the planned product catalog above it. Status is based on whether behavior is registered, exposed or routed, and used by the running application.
+
+**Audit statuses:**
+- ✅ **Operational slice** — registered and reachable through the active backend or frontend; still subject to the noted security or test limitations
+- 🟡 **Partial slice** — useful code exists, but at least one required integration or user workflow is missing
+- 📦 **Domain/infrastructure ready** — models, handlers, or persistence exist without an active user workflow
+- ⚪ **Scaffold/dormant** — placeholder or code that is not wired into the running application
+
+## Audit Summary
+
+| Area | Status | Current reality |
+|---|---|---|
+| Backend application architecture | ✅ | Clean Architecture projects, CQRS handler interfaces, DI registrations, EF Core repositories, PostgreSQL migrations, and ProblemDetails are active |
+| Coach dashboard navigation | ✅ | `/coach/students`, `/coach/content`, and `/coach/activity` are lazily routed through a shared coach shell |
+| Coach student roster | 🟡 | Roster API and student UI are active, but coach role authorization is disabled and feedback/PR flags are hard-coded `false` |
+| Coach activity feed | 🟡 | Fully routed UI with 7/30-day filtering, refresh, states, generated client usage, and active backend query; coach authorization is disabled |
+| Coach content management | ⚪ | Route and visual shell exist, but plans, movements, and matching rules remain “coming soon” placeholders |
+| Workout-plan APIs | 🟡 | Create, read, publish, and coach-list behavior exists; no coach UI exposes the write workflow and protected endpoints await working authentication |
+| Movement APIs and video storage | 🟡 | Movement creation/listing, video upload to Blob Storage, caption storage, and signed-video-URL behavior exist; no active UI and storage requires valid Azure configuration |
+| Plan enrollment APIs | 🟡 | Enrollment and student-plan queries exist with persistence; no active frontend flow and enrollment writes are authorization-gated |
+| Student registration/profile/plans/progress APIs | 🟡 | Backend endpoints and handlers exist, but there are no student frontend routes or login flows |
+| Workout logging and PR detection | 📦 | Completion logging and PR detection handlers are registered, but no HTTP endpoints expose them |
+| Workout feedback | ⚪ | A handler is registered, but it is not exposed and does not attach the created feedback to the workout log before persistence |
+| Questionnaires and matching | 📦 | Domain entities and EF configurations exist; no commands, queries, endpoints, or UI implement questionnaire capture or rule execution |
+| Missed workouts | 📦 | Domain and persistence support exist and progress counts include missed entries; no active command or endpoint creates them |
+| Authentication and authorization | 🟡 | JWT bearer and authorization middleware are active, but issuer/audience configuration, token acquisition, frontend login, and consistent role enforcement are incomplete |
+| Frontend API integration | 🟡 | OpenAPI and NSwag generation are configured; the activity feed uses the generated client, while the student roster still uses handwritten `HttpClient` access |
+| Automated coverage | 🟡 | Frontend component and Playwright coverage exists for the activity feed and component coverage for the roster; the backend test project currently contains no test source files |
+| Mobile/native distribution | ⚪ | The code and instructions target mobile-first/Capacitor use, but no Capacitor dependency or native project configuration is present |
+| Todo-item template feature | ⚪ | Domain, handlers, endpoints, and repository code exist, but routes are not mapped and the handlers/repository are not registered in active DI |
+
+## Operational or Reachable Features
+
+### Coach dashboard shell and routing
+- **Status**: ✅ Operational slice
+- **Behavior**: The root route redirects to `/coach`, which lazily loads the coach dashboard. The shell provides active navigation among Students, Content, and Activity.
+- **Limits**: There is no route guard or authenticated-role gate on the frontend.
+- **Key files**: `frontend/app/src/app/app.routes.ts`, `frontend/app/src/app/features/coach-dashboard/coach-dashboard.routes.ts`, `frontend/app/src/app/features/coach-dashboard/shell/coach-shell.component.*`
+
+### Student roster dashboard
+- **Status**: 🟡 Partial slice
+- **Behavior**: Loads students from `GET /api/v1/coach/students`; renders name, email, active-plan count, last-workout date, loading, error, and empty states.
+- **Limits**: Uses handwritten `HttpClient` instead of the generated client. `hasPendingFeedback` and `hasUnreadPrs` are always `false` in the backend. The endpoint has no active coach authorization requirement.
+- **Key files**: `frontend/app/src/app/features/coach-dashboard/pages/students/students.component.*`, `backend/src/BootyByBeighley.Application/Features/Users/Queries/GetStudentsForCoachQuery.cs`
+
+### Coach activity feed
+- **Status**: 🟡 Partial slice
+- **Behavior**: Loads recent completed workouts, supports 7-day and 30-day ranges, refresh/retry, loading, empty, and error states, and displays student, workout, set, movement, and completion-time summaries.
+- **Limits**: `GET /api/v1/coach/activity` is not currently role-protected. The query performs separate repository reads for each log's user and workout.
+- **Coverage**: Vitest component coverage and Playwright E2E coverage exist.
+- **Key files**: `frontend/app/src/app/features/coach-dashboard/pages/activity-feed/`, `backend/src/BootyByBeighley.Application/Features/WorkoutLogging/Queries/GetRecentActivityQuery.cs`
+
+### Development data and local demo state
+- **Status**: ✅ Operational slice in Development
+- **Behavior**: Development startup applies EF migrations and seeds one coach, twelve students, three published-workflow-ready plans, movements, workouts, enrollments, and detailed historical workout logs when the database is empty.
+- **Limits**: Seed plans are not published by this seed process, and random data makes exact records non-deterministic.
+- **Key file**: `backend/src/BootyByBeighley.Infrastructure/Seeding/SeedData.cs`
+
+### OpenAPI, generated API client, and error presentation
+- **Status**: 🟡 Partial slice
+- **Behavior**: Development exposes OpenAPI, NSwag generates the Angular client, JWT attachment is implemented as an interceptor, and the activity feed converts ProblemDetails through `ErrorService`.
+- **Limits**: Not every frontend feature uses the generated client, token acquisition is not implemented, and raw backend messages are still shown by some UI code.
+- **Key files**: `backend/src/BootyByBeighley.Api/Program.cs`, `nswag.json`, `frontend/app/src/app/core/api/api.ts`, `frontend/app/src/app/core/services/error.service.ts`
+
+## Backend Features Without an Active UI
+
+### Student registration and identity reads
+- **Status**: 🟡 Partial slice
+- **Behavior**: `POST /api/v1/auth/register` creates a student record. `GET /api/v1/auth/me` and `GET /api/v1/students/{studentId}` return student details when valid authorization claims are available.
+- **Limits**: Registration is only an application/database operation; it does not provision or exchange Azure AD B2C identity credentials. No frontend registration or login flow exists.
+
+### Student plans and progress summary
+- **Status**: 🟡 Partial slice
+- **Behavior**: Authorized student APIs return current plan enrollments and aggregate completed-workout, missed-workout, and personal-record counts.
+- **Limits**: No student pages consume these endpoints, and authorization cannot be exercised end to end until identity configuration exists.
+
+### Workout plan lifecycle
+- **Status**: 🟡 Partial slice
+- **Behavior**: Coach-protected endpoints can create a plan, retrieve a plan with ordered workout summaries, publish a plan, and list coach-visible plans.
+- **Limits**: No UI supports plan creation, editing, workout authoring, or publishing. The public coach-list endpoint is separate from the protected plan-management group.
+
+### Movement library and video upload
+- **Status**: 🟡 Partial slice
+- **Behavior**: Coach APIs support movement creation and listing, multipart video upload with required caption text, Azure Blob Storage upload, signed URL generation, and authenticated video URL retrieval.
+- **Limits**: No UI supports upload or playback. There is no encoding/transcoding pipeline, upload-size policy, transcript display, or native audio behavior.
+
+### Plan enrollment
+- **Status**: 🟡 Partial slice
+- **Behavior**: Coach APIs can enroll a student into a plan with selected training days and retrieve all plan enrollments for a student.
+- **Limits**: No questionnaire-driven matching, day-selection editor, pause/change-completion workflow, or frontend enrollment screen exists.
+
+## Domain and Infrastructure Capabilities Without Active Endpoints
+
+### Workout completion and personal records
+- **Status**: 📦 Domain/infrastructure ready
+- **Implemented logic**: The completion handler creates workout log set entries, records private notes, persists the completion, compares weighted sets with previous records, and creates or updates personal records.
+- **Missing integration**: There is no workout-completion endpoint, student execution UI, resume state, or PR celebration UI. PR lookup currently keys by workout-movement ID rather than a canonical movement relationship, which should be verified during endpoint integration.
+
+### Workout feedback
+- **Status**: ⚪ Scaffold/dormant
+- **Implemented logic**: Command validation accepts a 1–5 rating and optional comment and constructs a `WorkoutFeedback` entity.
+- **Missing/incorrect integration**: There is no endpoint. The handler does not add the feedback to the log aggregate before updating it, so the created feedback is not persisted through the active model in its current form.
+
+### Missed workouts
+- **Status**: 📦 Domain/infrastructure ready
+- **Implemented logic**: `MissedWorkout` is mapped in EF Core and progress queries count missed logs.
+- **Missing integration**: No command, endpoint, or UI marks a workout missed or accepts an optional reason.
+
+### Questionnaires and matching rules
+- **Status**: 📦 Domain/infrastructure ready
+- **Implemented logic**: Questionnaire definitions, fixed responses, matching-rule entities, and EF configurations are present.
+- **Missing integration**: No questionnaire command/query/endpoint, coach rule editor, matching engine, onboarding UI, phase progression, or unmatched-student review flow exists.
+
+### Workout scheduling and plan progression
+- **Status**: 📦 Domain/infrastructure ready
+- **Implemented logic**: Plans have duration, weekly frequency, ordered workouts, enrollment start/selected days, and status fields.
+- **Missing integration**: No service computes today's workout, no calendar is exposed, no phase-link or auto-renewal job is active, and no student can change selected training days.
+
+### Persistence and repositories
+- **Status**: ✅ Operational backend foundation
+- **Behavior**: PostgreSQL is configured through Npgsql; repositories cover users, plans, workouts, movements, enrollments, workout logs, and personal records. Explicit EF configurations and an initial migration cover the principal domain model.
+- **Notable exclusion**: Todo-item persistence exists in code but is not part of active `AddInfrastructure` or endpoint registration.
+
+## Placeholder, Dormant, or Missing Implementations
+
+### Coach Content page
+- **Status**: ⚪ Scaffold/dormant
+- **Current UI**: Three sections labeled Plans, Movements, and Matching Rules, each showing “coming soon.”
+- **Result**: Backend content APIs exist, but the coach cannot currently use the application to author or publish content.
+
+### Student experience
+- **Status**: ⚪ Missing
+- **Current routes**: None. There is no student shell, home, workout execution, history, progress, profile, PR celebration, or settings UI.
+
+### Authentication experience
+- **Status**: 🟡 Incomplete foundation
+- **Present**: JWT middleware, authorization middleware, protected endpoint groups, and an interceptor that reads `access_token` from `sessionStorage`.
+- **Missing**: B2C authority/audience configuration, login/logout, registration callback, token refresh, route guards, role claims integration, and consistent protection of all coach dashboard endpoints.
+
+### Native mobile distribution
+- **Status**: ⚪ Missing
+- **Present**: Mobile-first design intent and SCSS behavior.
+- **Missing**: Capacitor package, native iOS/Android projects, audio-session integration, push notifications, HealthKit/Health Connect, safe-area integration, and store build configuration.
+
+### Todo-item template code
+- **Status**: ⚪ Dormant template code
+- **Present**: Domain model, CQRS handlers, document/repository code, and endpoint definitions.
+- **Inactive because**: `Program.cs` does not map `TodoItemEndpoints`, and `DependencyInjection` does not register the todo handlers or repository. This feature is not part of the running app.
+
+## Automated Test Audit
+
+| Test surface | Current coverage |
+|---|---|
+| Frontend app shell | Basic Angular component test exists |
+| Student roster | Component tests exist for loading/display behavior |
+| Activity feed | Component tests exist for range changes, loading/error/empty/data states, and retry behavior; Playwright E2E exercises the routed workflow |
+| Backend domain/application | The backend test project exists, but it currently has no `.cs` test files |
+| Authentication/authorization | No active automated coverage |
+| Mobile/touch/375px workflows | No dedicated automated mobile viewport suite is evident outside the general Playwright configuration |
+| Workout creation, upload, enrollment, logging, feedback, or PR detection | No automated coverage is present in the current test sources |
+
+## Highest-Priority Audit Gaps
+
+1. Complete authentication before exposing or relying on role-protected data.
+2. Finish one simple student workout loop: home → start/continue → movement → log sets → save → progress.
+3. Expose and test workout logging, missed workouts, feedback, and PR detection through real endpoints.
+4. Fix or remove misleading roster indicators until feedback and PR notification state is real.
+5. Implement the coach content workflows against the backend APIs or remove the placeholder route from the active navigation until useful.
+6. Replace handwritten frontend API access with NSwag-generated clients consistently.
+7. Add focused backend handler/integration tests and mobile Playwright coverage for the primary workout loop.

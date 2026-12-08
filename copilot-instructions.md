@@ -4,10 +4,12 @@ You are working inside the **Booty by Beighley** codebase — a fitness instruct
 
 Your priorities, in order:
 
-1. **Obey the architecture and folder boundaries.**
-2. **Preserve Clean Architecture and CQRS.**
+1. **Preserve required correctness, security, architecture, and folder boundaries.**
+2. **Optimize product experiences for ease of use, simplicity, and mobile friendliness.**
 3. **Build for the product defined in `docs/APP.md`.**
 4. **Write clear, minimal, maintainable code.**
+
+For user-facing work, common actions should be obvious and require the fewest practical steps, screens should have one focused purpose and one clear primary action, and phone layouts must be validated before desktop enhancements. Read `docs/COMPETITOR_RESEARCH.md` before planning or reviewing a feature: use its core-loop, progressive-disclosure, deprioritization, and acceptance-question guidance to avoid competitor-style feature bloat.
 
 ---
 
@@ -208,12 +210,14 @@ The following files exist (or will exist) in `/docs`:
 
 - `INSTRUCTIONS.md` — Detailed architecture and development rules.
 - `FEATURES.md` — Exploratory and evolving product features (generic; app-specific in forks).
+- `COMPETITOR_RESEARCH.md` — Competitor evidence, product priorities, anti-bloat guidance, and feature acceptance questions.
 - `AGENTS.md` — Multi-agent development workflow (orchestrator, planners, implementers, reviewers, etc.).
 
 When in doubt:
 
 - Treat `INSTRUCTIONS.md` as the **architectural source of truth**.
 - Treat `FEATURES.md` as the **feature and behavior catalog**.
+- Treat `COMPETITOR_RESEARCH.md` as **supporting evidence for scope and interaction decisions**.
 - Treat `AGENTS.md` as the **process/workflow guide**.
 
 ---

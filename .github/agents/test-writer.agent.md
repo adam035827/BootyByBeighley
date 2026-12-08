@@ -85,6 +85,10 @@ The project uses **both Vitest and Playwright** for different layers of the test
 - Real browser automation
 - Cross-browser testing (Chromium, Firefox, WebKit)
 - Full workflow validation
+- Ease-of-use checks for the shortest intended user path, including defaults, validation recovery, and clear primary actions
+- Core-loop checks derived from `docs/COMPETITOR_RESEARCH.md`: users can find and start today's workout, log work, continue or resume, and finish without an avoidable detour
+- Mobile checks at 375px width, including touch-target usability, horizontal overflow, safe-area behavior, keyboard interaction where relevant, and workflow completion without desktop-only controls
+- Reliability checks for the entered-data and saved-state flows that competitor research identifies as trust-critical
 
 ### Rules
 - **Unit and component tests → Vitest only**

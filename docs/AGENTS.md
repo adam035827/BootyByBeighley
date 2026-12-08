@@ -2,6 +2,12 @@
 
 This document is the workflow guide for the multi-agent development system. All agent files live in `.github/agents/`.
 
+## Shared product priority
+
+All agents must optimize user-facing work for **ease of use, simplicity, and mobile friendliness**. Plans should remove avoidable steps, implementations should keep screens focused with one clear primary action, and tests/reviews should verify the complete workflow at phone sizes before treating the feature as complete. This is a product release criterion, not a styling preference.
+
+Before planning, implementing, testing, or reviewing a user-facing feature, consult `COMPETITOR_RESEARCH.md`. Use its competitor findings, core-loop principles, deprioritization guidance, and acceptance questions to reject checkbox features and prevent a crowded product. Treat direct user research and product analytics as stronger evidence when they conflict with the public-review findings.
+
 ## How to use
 
 Select the **Orchestrator** from the VS Code Copilot Chat agent picker, then describe the feature or change you want. The orchestrator will plan the work and automatically invoke the correct specialist subagents in sequence.

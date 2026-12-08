@@ -12,7 +12,19 @@ All features, agent work, and architectural decisions must align with this defin
 **Booty by Beighley** is a fitness instructing platform built around a single coach and her students.
 The coach creates and manages workout content through an admin interface; students consume that content through a **mobile-first experience** optimized for iOS and Android.
 
-The app will be distributed via the **Apple App Store and Google Play Store** as its primary delivery channels. The Angular frontend is wrapped with **Capacitor** for native app store submission. All UI decisions prioritize the **mobile experience first**; desktop is a secondary concern.
+The app will be distributed via the **Apple App Store and Google Play Store** as its primary delivery channels. The Angular frontend is wrapped with **Capacitor** for native app store submission. Desktop is a secondary concern.
+
+## Product experience priorities
+
+Ease of use, simplicity, and mobile friendliness are core product differentiators, not optional polish. Apply them to every feature, workflow, and release:
+
+1. **Ease of use** — make the next action obvious, minimize steps in common tasks, provide sensible defaults, and give users a clear path to recover from errors.
+2. **Simplicity** — keep screens focused, present only information needed for the current task, use familiar controls, and favor one clear primary action over competing choices.
+3. **Mobile friendliness** — design for a phone and one-handed use first, support 375px-wide layouts, use at least 44x44px touch targets, respect safe areas and keyboard behavior, and verify the full workflow at mobile viewport sizes.
+
+A feature is not complete when only its functionality exists. It must also feel straightforward to a first-time user and work comfortably on the student's phone. Avoid features or controls that add complexity without a concrete, current user need.
+
+Use `COMPETITOR_RESEARCH.md` as supporting evidence for scope and interaction decisions. It identifies recurring signals from coaching platforms and features that should be protected, avoided, or deprioritized. This app definition remains the product source of truth when the two documents differ.
 
 ---
 

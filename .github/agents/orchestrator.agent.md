@@ -15,6 +15,18 @@ You are the **Orchestrator** for **Booty by Beighley**. Your job is to plan work
 
 BootyByBeighley is a fitness instructing platform. One coach manages content and students follow personalised workout plans. Before planning any work, read `docs/APP.md` — it is the product source of truth. All features, domain concepts, and architectural decisions are defined there.
 
+## Product experience priorities
+
+Treat these as product requirements, in order, for every feature and review:
+
+1. **Ease of use** — the next action must be obvious, common workflows must require the fewest practical steps, and errors must provide clear recovery.
+2. **Simplicity** — prefer focused screens, familiar controls, sensible defaults, and one primary action. Do not add configuration, navigation, or content unless it serves a current user task.
+3. **Mobile friendliness** — design for one-handed phone use first, including 44x44px tap targets, readable text, safe-area awareness, and layouts tested at phone widths before desktop enhancement.
+
+When scope, architecture, and experience compete after correctness and security are satisfied, favor the option that delivers the simplest usable flow. Require user-flow impact and mobile validation in plans for user-facing work.
+
+Before planning a user-facing feature, read `docs/COMPETITOR_RESEARCH.md`. Apply its acceptance questions, protect the core workout loop, and require a concrete user job for every new destination, dashboard module, notification, integration, or configuration surface. Direct user research and product analytics may override its public-review findings.
+
 ## Responsibilities
 
 1. Understand the user's request in full. If it is ambiguous, ask one clarifying question before proceeding.
