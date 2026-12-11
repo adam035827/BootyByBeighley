@@ -25,9 +25,8 @@ public static class CoachEndpoints
     private static void MapStudentsEndpoints(WebApplication app)
     {
         var group = app.MapGroup("/api/v1/coach/students")
-            .WithTags("Students");
-            // TODO: Add role-based authorization once auth system is implemented
-            // .RequireAuthorization(policy => policy.RequireRole("Coach"));
+            .WithTags("Students")
+            .RequireAuthorization("Coach");
 
         // GET /api/v1/coach/students
         group.MapGet("/", GetStudentsRoster)
@@ -38,9 +37,8 @@ public static class CoachEndpoints
     private static void MapCoachDashboardDataEndpoints(WebApplication app)
     {
         var group = app.MapGroup("/api/v1/coach")
-            .WithTags("Coach Dashboard");
-            // TODO: Add role-based authorization once auth system is implemented
-            // .RequireAuthorization(policy => policy.RequireRole("Coach"));
+            .WithTags("Coach Dashboard")
+            .RequireAuthorization("Coach");
 
         // GET /api/v1/coach/plans
         group.MapGet("/plans", GetWorkoutPlans)
@@ -98,11 +96,13 @@ public static class CoachEndpoints
     {
         var group = app.MapGroup("/api/v1/workout-plans")
             .WithTags("WorkoutPlans")
-            .RequireAuthorization(policy => policy.RequireRole("Coach"));
+            .RequireAuthorization("Coach")
+            .RequireAntiforgery();
 
         // POST /api/v1/workout-plans
         group.MapPost("/", CreateWorkoutPlan)
             .WithName("CreateWorkoutPlan")
+            .WithParameterValidation()
             .Produces<WorkoutPlanDto>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
@@ -123,11 +123,13 @@ public static class CoachEndpoints
     {
         var group = app.MapGroup("/api/v1/movements")
             .WithTags("Movements")
-            .RequireAuthorization(policy => policy.RequireRole("Coach"));
+            .RequireAuthorization("Coach")
+            .RequireAntiforgery();
 
         // POST /api/v1/movements
         group.MapPost("/", CreateMovement)
             .WithName("CreateMovement")
+            .WithParameterValidation()
             .Produces<MovementDto>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
@@ -151,11 +153,13 @@ public static class CoachEndpoints
     {
         var group = app.MapGroup("/api/v1/plan-enrollments")
             .WithTags("PlanEnrollment")
-            .RequireAuthorization(policy => policy.RequireRole("Coach"));
+            .RequireAuthorization("Coach")
+            .RequireAntiforgery();
 
         // POST /api/v1/plan-enrollments
         group.MapPost("/", EnrollStudentToPlan)
             .WithName("EnrollStudentToPlan")
+            .WithParameterValidation()
             .Produces<PlanEnrollmentDto>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest);
 

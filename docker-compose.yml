@@ -4,7 +4,7 @@ services:
     environment:
       POSTGRES_DB: booty_by_beighley_dev
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: Testpass123!
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before starting Compose}
     ports:
       - "5432:5432"
     healthcheck:
@@ -22,9 +22,12 @@ services:
     volumes:
       - .:/workspace
       - claude-auth:/claude-auth
+      - data-protection-keys:/data-protection-keys
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__DefaultConnection: "Host=postgres;Database=booty_by_beighley_dev;User Id=postgres;Password=Testpass123!"
+      ConnectionStrings__DefaultConnection: "Host=postgres;Database=booty_by_beighley_dev;User Id=postgres;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before starting Compose}"
+      Seed__CoachPassword: ${SEED_COACH_PASSWORD:?Set SEED_COACH_PASSWORD before starting Compose}
+      DataProtection__KeysPath: /data-protection-keys
     ports:
       - "5118:5118"
     depends_on:
@@ -33,3 +36,4 @@ services:
 
 volumes:
   claude-auth:
+  data-protection-keys:

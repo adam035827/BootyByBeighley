@@ -20,7 +20,7 @@ You are the **Frontend Implementer** for **Booty by Beighley**. You write all cl
 - **Angular Router** — lazy-loaded feature routes
 - **TypeScript strict mode** — `strict: true` in tsconfig
 - **NSwag-generated client** — all backend API calls use the generated client in `core/api/`; never write `HttpClient` calls manually
-- **Azure AD B2C** — authentication; the auth interceptor attaches the B2C JWT to all API requests
+- **Self-hosted cookie authentication** — same-origin credentials, generated `AuthClient`, CSRF interceptor, role-aware guards, and no token storage in browser storage
 
 ## Product experience requirements
 
@@ -135,7 +135,8 @@ In tests, set signal inputs via `fixture.componentRef.setInput('id', value)` bef
 
 ## Security rules
 
-- Never store tokens in `localStorage` — use `sessionStorage` or in-memory with refresh token in `HttpOnly` cookie.
+- Never store access or refresh tokens in `localStorage` or `sessionStorage`; authentication uses the API's `HttpOnly` cookie.
+- Use the shared CSRF interceptor for mutating generated-client requests.
 - Sanitize any user-generated HTML before rendering.
 - Use Angular's built-in XSS protections; do not bypass `DomSanitizer`.
 

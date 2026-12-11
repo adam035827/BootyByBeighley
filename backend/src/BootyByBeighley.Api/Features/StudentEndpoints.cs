@@ -15,13 +15,13 @@ public static class StudentEndpoints
         // GET /api/v1/my/plans
         group.MapGet("/my/plans", GetMyPlans)
             .WithName("GetMyPlans")
-            .RequireAuthorization()
+            .RequireAuthorization("Student")
             .Produces<List<StudentPlanDto>>();
 
         // GET /api/v1/students/{studentId}
         group.MapGet("/students/{studentId:guid}", GetStudentDetails)
             .WithName("GetStudentDetails")
-            .RequireAuthorization()
+            .RequireAuthorization("Coach")
             .Produces<StudentDetailsDto>()
             .ProducesProblem(StatusCodes.Status404NotFound);
     }

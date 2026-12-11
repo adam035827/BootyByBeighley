@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using BootyByBeighley.Application.Common.Interfaces;
 using BootyByBeighley.Infrastructure.Persistence;
 using BootyByBeighley.Infrastructure.Repositories;
+using BootyByBeighley.Infrastructure.Security;
 using BootyByBeighley.Infrastructure.Storage;
 
 namespace BootyByBeighley.Infrastructure;
@@ -34,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<IPlanEnrollmentRepository, PlanEnrollmentRepository>();
         services.AddScoped<IWorkoutLogRepository, WorkoutLogRepository>();
         services.AddScoped<IPersonalRecordRepository, PersonalRecordRepository>();
+        services.AddSingleton<IUserPasswordService, UserPasswordService>();
 
         // Azure Blob Storage
         var blobContainerUri = configuration["Azure:BlobStorage:ContainerUri"]

@@ -19,9 +19,11 @@ public static class DependencyInjection
     {
         // User Commands
         services.AddScoped<ICommandHandler<RegisterStudentCommand, UserDto>, RegisterStudentCommandHandler>();
+        services.AddScoped<ICommandHandler<LoginCommand, UserDto?>, LoginCommandHandler>();
 
         // User Queries
         services.AddScoped<IQueryHandler<GetStudentQuery, StudentDetailsDto?>, GetStudentQueryHandler>();
+        services.AddScoped<IQueryHandler<GetCurrentUserQuery, CurrentUserDto?>, GetCurrentUserQueryHandler>();
         services.AddScoped<IQueryHandler<GetStudentsForCoachQuery, List<StudentRosterItemDto>>, GetStudentsForCoachQueryHandler>();
 
         // Workout Plan Commands

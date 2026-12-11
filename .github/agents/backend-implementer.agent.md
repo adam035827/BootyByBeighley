@@ -19,7 +19,7 @@ You are the **Backend Implementer** for **Booty by Beighley**. You write all ser
 - **CQRS via pure DI** — commands for writes, queries for reads; handlers injected directly into endpoints
 - **PostgreSQL** — primary data store via **EF Core** with the **Npgsql** provider; accessed only from Infrastructure
 - **Azure Blob Storage** — video file storage; accessed only from Infrastructure
-- **Azure AD B2C** — authentication; JWTs validated by the existing JWT Bearer middleware
+- **Self-hosted ASP.NET Core cookie authentication** — `HttpOnly`/`Secure`/`SameSite=Strict` cookies, antiforgery protection, database-backed role claims, and named `Coach`/`Student` policies
 - **Native .NET 10 validation** — use `[Required]`, `[StringLength]`, `[Range]`, `IValidatableObject`; **never use FluentValidation**
 - **ProblemDetails** — all errors must use RFC 9457 ProblemDetails
 

@@ -140,8 +140,8 @@ These are declared in the project files and restored by `dotnet restore`. They d
 
 | Package | Version | Purpose |
 |---|---:|---|
-| `Microsoft.AspNetCore.Authentication.JwtBearer` | 10.0.5 | JWT bearer authentication |
-| `Microsoft.AspNetCore.OpenApi` | 10.0.1 | OpenAPI document support |
+| `Microsoft.Extensions.Identity.Core` | 10.0.16 | ASP.NET Core password hashing for self-hosted cookie authentication |
+| `Microsoft.AspNetCore.OpenApi` | 10.0.12 | OpenAPI document support |
 | `Microsoft.Extensions.ApiDescription.Server` | 10.0.1 | API description generation at build time |
 | `Microsoft.EntityFrameworkCore` | 10.0.0 | ORM and database migrations |
 | `Microsoft.EntityFrameworkCore.Design` | 10.0.0 | EF Core design-time and migration tooling support |
@@ -159,7 +159,7 @@ These are declared in the project files and restored by `dotnet restore`. They d
 |---|---|---|
 | PostgreSQL | 15 Alpine currently in Compose; repository docs specify PostgreSQL 16 | Run as a separate Compose service, expose port `5432`, and provide a health check |
 | Azure Blob Storage | Configured container URI | The API requires `Azure:BlobStorage:ContainerUri` during startup; actual blob operations also require credentials accepted by `DefaultAzureCredential` |
-| Azure AD B2C / JWT issuer | External service | Required for real authenticated flows; no local identity-provider container is currently defined |
+| Identity provider | Self-hosted in the API | Cookie authentication and role data use the existing PostgreSQL-backed application; no external identity-provider container is required |
 
 PostgreSQL should remain a separate service rather than being installed in the application image. The PostgreSQL 15 versus 16 mismatch must be resolved before the final Compose configuration is chosen.
 
@@ -168,6 +168,8 @@ PostgreSQL should remain a separate service rather than being installed in the a
 | Setting | Current Docker value or source | Purpose |
 |---|---|---|
 | `ASPNETCORE_ENVIRONMENT` | `Development` | Enables migrations, seed data, and OpenAPI mapping |
+| `DataProtection__KeysPath` | `/data-protection-keys` mounted from a named volume | Persists cookie and antiforgery keys across container restarts |
+| `Seed__CoachPassword` | Required environment secret | Initializes only a passwordless seeded coach account |
 | `ConnectionStrings__DefaultConnection` | Compose connection string using host `postgres` | Connects the backend container to the PostgreSQL service |
 | `Azure__BlobStorage__ContainerUri` or equivalent JSON setting | Currently supplied by `appsettings.Development.json` | Required when infrastructure services are registered |
 | Azure credential environment variables | Not currently defined | Needed only when blob operations must authenticate from the container |

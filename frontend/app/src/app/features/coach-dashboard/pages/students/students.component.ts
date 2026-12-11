@@ -1,76 +1,38 @@
-import { Component, OnInit, signal, ChangeDetectorRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
-
-interface StudentRosterItem {
-  id: string;
-  email: string;
-  firstName: string;
-  lastName: string;
-  activePlanCount: number;
-  lastWorkoutDate: string | null;
-  hasPendingFeedback: boolean;
-  hasUnreadPrs: boolean;
-}
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { StudentRosterItemDto, StudentsClient } from '../../../../core/api/api';
+import { ErrorService } from '../../../../core/services/error.service';
 
 @Component({
   selector: 'app-students',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './students.component.html',
   styleUrl: './students.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StudentsComponent implements OnInit {
-  students = signal<StudentRosterItem[]>([]);
-  loading = signal(true);
-  error = signal<string | null>(null);
+  private readonly studentsClient = inject(StudentsClient);
+  private readonly errorService = inject(ErrorService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  constructor(
-    private http: HttpClient,
-    private cdr: ChangeDetectorRef
-  ) {
-    console.log('StudentsComponent constructor executed');
-  }
+  readonly students = signal<StudentRosterItemDto[]>([]);
+  readonly isLoading = signal(true);
+  readonly error = signal<string | null>(null);
 
-  ngOnInit() {
-    console.log('StudentsComponent ngOnInit() called');
-    this.loadStudents();
-  }
-
-  private loadStudents() {
-    console.log('loadStudents() method called');
-    const url = '/api/v1/coach/students';
-    console.log('Making HTTP GET request to:', url);
-    
-    this.http.get<StudentRosterItem[]>(url).subscribe({
-      next: (data) => {
-        console.log('✓ HTTP response received');
-        console.log('Response data:', data);
-        console.log('Is array?', Array.isArray(data));
-        console.log('Array length:', Array.isArray(data) ? data.length : 'N/A');
-        
-        // Update signals
-        this.students.set(data);
-        console.log('✓ Signal students.set() called with', data.length, 'items');
-        
-        this.loading.set(false);
-        console.log('✓ Signal loading.set(false) called');
-        
-        // Explicit change detection as backup
-        this.cdr.detectChanges();
-        console.log('✓ detectChanges() called');
-      },
-      error: (err) => {
-        console.error('✗ HTTP error occurred:', err);
-        console.error('Error status:', err.status);
-        console.error('Error message:', err.message);
-        
-        this.error.set('Failed to load students: ' + (err?.message || 'Unknown error'));
-        this.loading.set(false);
-        this.cdr.detectChanges();
-        console.log('✗ Error handler completed, change detection triggered');
-      },
-    });
+  ngOnInit(): void {
+    this.studentsClient.getStudentsRoster()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: data => {
+          this.students.set(data);
+          this.isLoading.set(false);
+        },
+        error: error => {
+          this.error.set(`Failed to load students: ${this.errorService.extractMessage(error)}`);
+          this.isLoading.set(false);
+        },
+      });
   }
 
   getLastWorkoutDisplay(date: string | null): string {

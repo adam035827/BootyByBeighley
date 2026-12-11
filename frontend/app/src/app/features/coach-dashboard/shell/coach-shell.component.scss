@@ -5,11 +5,16 @@
 }
 
 .coach-shell__tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
   background: var(--color-background);
   border-bottom: 2px solid var(--color-border);
   position: sticky;
   top: 0;
   z-index: var(--z-sticky);
+  padding-right: var(--space-4);
 }
 
 .coach-shell__nav {
@@ -53,6 +58,37 @@
     padding: var(--space-3) var(--space-5);
     font-size: var(--font-size-base);
   }
+}
+
+.coach-shell__logout {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-background);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    color: var(--color-primary);
+    border-color: var(--color-primary);
+  }
+
+  &:disabled {
+    cursor: wait;
+    opacity: 0.65;
+  }
+}
+
+.coach-shell__logout-error {
+  padding: var(--space-3) var(--space-4);
+  background: color-mix(in srgb, var(--color-error) 10%, transparent);
+  color: var(--color-error);
+  text-align: center;
 }
 
 .coach-shell__content {

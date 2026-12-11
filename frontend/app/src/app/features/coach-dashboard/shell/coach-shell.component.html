@@ -26,7 +26,19 @@
         Activity
       </a>
     </nav>
+    <button
+      type="button"
+      class="coach-shell__logout"
+      [disabled]="isLoggingOut()"
+      (click)="logout()"
+    >
+      {{ isLoggingOut() ? 'Signing out...' : 'Sign out' }}
+    </button>
   </div>
+
+  @if (logoutError()) {
+    <p class="coach-shell__logout-error" role="alert">{{ logoutError() }}</p>
+  }
 
   <div class="coach-shell__content">
     <router-outlet />

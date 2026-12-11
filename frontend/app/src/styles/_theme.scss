@@ -5,32 +5,32 @@
 // =============================================================================
 
 // --- Booty By Beighley Theme ---
-// Brand colors inspired by zodiac/astrology vibes: sage green, mauve pink, and golden yellow
+// Brand palette: confident cobalt, airy blue, soft blush, and warm off-white
 
 :root {
   // --- Brand colors ---
-  --theme-primary:         #D798A8;  // Mauve Rose Pink - primary headings
-  --theme-primary-dark:    #B87090;  // Darker mauve
-  --theme-primary-light:   #E5B5C8;  // Lighter mauve
-  --theme-secondary:       #8B8B4F;  // Sage Green - accents
-  --theme-secondary-dark:  #6F6F3F;  // Darker sage
-  --theme-secondary-light: #ABABAF;  // Lighter sage
-  
+  --theme-primary:         #2541A3;  // Cobalt - primary actions and headings
+  --theme-primary-dark:    #18307D;  // Deeper cobalt for hover and contrast
+  --theme-primary-light:   #CBDAF0;  // Airy blue for focus and highlights
+  --theme-secondary:       #EDBBCF;  // Soft blush - secondary accents
+  --theme-secondary-dark:  #A85F7B;  // Deep rose for readable blush accents
+  --theme-secondary-light: #F6DDE6;  // Pale blush for subtle surfaces
+
   // --- Brand surface colors ---
-  --theme-background:      #FFFFFF;  // Clean white app background
-  --theme-surface:         #ABABAF;  // Light sage surface
-  --theme-surface-variant: #999984;  // Slightly darker surface
-  
+  --theme-background:      #FFFDFA;  // Warm off-white app background
+  --theme-surface:         #CBDAF0;  // Pale blue panels and cards
+  --theme-surface-variant: #EDBBCF;  // Blush alternative surface
+
   // --- Brand accent colors ---
-  --theme-success:         #F4E34D;  // Golden Yellow - accents/highlights
-  --theme-warning:         #FF9800;
-  --theme-error:           #D45757;  // Muted red
-  --theme-info:            #D798A8;
-  
+  --theme-success:         #2541A3;
+  --theme-warning:         #9A5B00;
+  --theme-error:           #B3263E;
+  --theme-info:            #18307D;
+
   // --- Text colors ---
-  --theme-text-primary:    #2D2D2D;  // Dark text
-  --theme-text-secondary:  #666666;  // Gray text
-  --theme-text-inverse:    #FFFAF0;  // Cream on dark backgrounds
+  --theme-text-primary:    #20243A;
+  --theme-text-secondary:  #586078;
+  --theme-text-inverse:    #FFFDFA;
 }
 
 // --- Example: Dark Theme (commented out for reference) ---

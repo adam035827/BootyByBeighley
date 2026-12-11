@@ -3,6 +3,18 @@ import { expect, test } from '@playwright/test';
 test('coach filters and refreshes recent activity', async ({ page }) => {
   const requestedRanges: string[] = [];
 
+  await page.route('**/api/v1/auth/me', async route => {
+    await route.fulfill({
+      contentType: 'application/json',
+      json: {
+        id: 'coach-1',
+        email: 'coach@example.com',
+        name: 'Coach Beighley',
+        role: 'Coach',
+      },
+    });
+  });
+
   await page.route('**/api/v1/coach/activity**', async route => {
     const range = new URL(route.request().url()).searchParams.get('limitDays') ?? '';
     requestedRanges.push(range);

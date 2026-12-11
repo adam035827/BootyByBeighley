@@ -20,33 +20,34 @@ styles.scss
 
 ---
 
-## Current Theme: Booty By Beighley Zodiac Branding
+## Current Theme: Booty By Beighley
 
-The active theme features the official Booty By Beighley branding:
-- **Background**: Clean white (`#FFFFFF`)
-- **Primary Color**: Mauve rose pink (`#D798A8`) - used for headings and primary actions
-- **Secondary Color**: Sage green (`#8B8B4F`) - used for accents and borders
-- **Accent Color**: Golden yellow (`#F4E34D`) - success, highlights, and emphasis
-- **Text**: Dark text on light backgrounds, cream/off-white on dark backgrounds
+The active theme uses the official four-color palette:
+- **Primary**: Cobalt blue (`#2541A3`) - primary actions, navigation, and headings
+- **Secondary surface**: Pale blue (`#CBDAF0`) - panels, highlights, and focus states
+- **Accent**: Soft blush (`#EDBBCF`) - expressive accents and alternate surfaces
+- **Background**: Warm off-white (`#FFFDFA`) - the main app canvas
+- **Text**: Deep navy on light surfaces, with warm off-white on dark primary surfaces
+
+Darker and lighter support values are derived where hover, border, and contrast states require them.
 
 ### Theme Variables
 
 All theme colors are defined in `frontend/app/src/styles/_theme.scss`:
 
 ```scss
---theme-primary:         #D798A8;  // Mauve Rose Pink - primary headings
---theme-primary-dark:    #B87090;  // Darker mauve
---theme-primary-light:   #E5B5C8;  // Lighter mauve
---theme-secondary:       #8B8B4F;  // Sage Green - accents
---theme-secondary-dark:  #6F6F3F;  // Darker sage
---theme-secondary-light: #ABABAF;  // Lighter sage
---theme-background:      #8B8B4F;  // Sage green background
---theme-surface:         #ABABAF;  // Light sage surface
---theme-success:         #F4E34D;  // Golden Yellow - accents
---theme-error:           #D45757;  // Muted red
---theme-text-primary:    #2D2D2D;  // Dark text
---theme-text-secondary:  #666666;  // Gray text
---theme-text-inverse:    #FFFAF0;  // Cream on dark
+--theme-primary:         #2541A3;
+--theme-primary-dark:    #18307D;
+--theme-primary-light:   #CBDAF0;
+--theme-secondary:       #EDBBCF;
+--theme-secondary-dark:  #A85F7B;
+--theme-secondary-light: #F6DDE6;
+--theme-background:      #FFFDFA;
+--theme-surface:         #CBDAF0;
+--theme-surface-variant: #EDBBCF;
+--theme-text-primary:    #20243A;
+--theme-text-secondary:  #586078;
+--theme-text-inverse:    #FFFDFA;
 ```
 
 ### Typography
@@ -66,7 +67,7 @@ Components use design tokens, not raw colors:
 
 ```scss
 // ❌ DON'T do this:
-.button { color: #ff1744; }
+.button { color: #2541A3; }
 
 // ✅ DO this:
 .button { color: var(--color-primary); }
@@ -287,7 +288,7 @@ export function setTheme(themeName: 'light' | 'dark') {
     root.style.setProperty('--theme-background', '#121212');
     // ... set all theme variables
   } else {
-    root.style.setProperty('--theme-primary', '#ff1744');
+    root.style.setProperty('--theme-primary', '#2541A3');
     root.style.setProperty('--theme-background', '#ffffff');
     // ... set all theme variables
   }
@@ -377,8 +378,8 @@ All fonts are defined as CSS custom properties in `_tokens.scss`:
 
 ## Current Branding Status
 
-✅ **Colors:** Updated to match Booty By Beighley official branding
-- Sage green backgrounds, mauve pink headings, golden yellow accents
+✅ **Colors:** Updated to the cobalt, pale-blue, blush, and warm off-white palette
+- Primary `#2541A3`, surface `#CBDAF0`, accent `#EDBBCF`, background `#FFFDFA`
 
 ✅ **Kabel Font:** Custom font loaded and active
 - Multiple weights available: Light (300), Book/Regular (400), Bold (700), Heavy (900)

@@ -58,8 +58,11 @@ For architecture and patterns, see [docs/INSTRUCTIONS.md](docs/INSTRUCTIONS.md).
    ```powershell
    cd backend/src/BootyByBeighley.Api
    dotnet user-secrets init
-   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Database=booty_by_beighley_dev;User Id=postgres;Password=postgres"
+   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Database=booty_by_beighley_dev;User Id=postgres;Password=<local-postgres-password>"
+   dotnet user-secrets set "Seed:CoachPassword" "<strong-unique-coach-password>"
    ```
+
+   Development seeding provisions `coach@bootyfitness.com`. `Seed:CoachPassword` initializes only passwordless seeded coach accounts and does not overwrite an existing password.
 
 ### Start the application
 
@@ -70,6 +73,8 @@ Open **Run & Debug** (`Ctrl+Shift+D`), select **Run Application**, and press **â
 
 Terminal 1 â€” Start PostgreSQL:
 ```powershell
+$env:POSTGRES_PASSWORD = "<local-postgres-password>"
+$env:SEED_COACH_PASSWORD = "<strong-unique-coach-password>"
 docker compose up
 ```
 

@@ -5,6 +5,8 @@ using BootyByBeighley.Domain.WorkoutLogs;
 using BootyByBeighley.Domain.WorkoutPlans;
 using BootyByBeighley.Domain.Movements;
 using BootyByBeighley.Infrastructure.Persistence;
+using BootyByBeighley.Application.Common.Interfaces;
+using Microsoft.EntityFrameworkCore;
 
 namespace BootyByBeighley.Infrastructure.Seeding;
 
@@ -26,22 +28,51 @@ public static class SeedData
         ("lucia.bennett@example.com", "Lucia", "Bennett"),
     ];
 
-    public static async Task SeedAsync(AppDbContext context)
+    public static async Task SeedAsync(
+        AppDbContext context,
+        IUserPasswordService passwordService,
+        string? coachPassword)
     {
         if (context.Users.Any())
+        {
+            if (string.IsNullOrWhiteSpace(coachPassword))
+                return;
+
+            var coachesWithoutPasswords = await context.Users
+                .Where(user => user.Role == UserRole.Coach && user.PasswordHash == string.Empty)
+                .ToListAsync();
+            if (coachesWithoutPasswords.Count == 0)
+                return;
+
+            foreach (var existingCoach in coachesWithoutPasswords)
+                existingCoach.SetPasswordHash(passwordService.HashPassword(coachPassword));
+
+            await context.SaveChangesAsync();
             return;
+        }
 
         await using var transaction = await context.Database.BeginTransactionAsync();
+        var seedPasswordHash = passwordService.HashPassword(Guid.NewGuid().ToString("N"));
+        var coachPasswordHash = string.IsNullOrWhiteSpace(coachPassword)
+            ? seedPasswordHash
+            : passwordService.HashPassword(coachPassword);
 
-        // Create a coach
-        var coach = User.CreateCoach("coach@bootyfitness.com", "Coach", "Beighley");
+        var coach = User.CreateCoach(
+            "coach@bootyfitness.com",
+            coachPasswordHash,
+            "Coach",
+            "Beighley");
         context.Users.Add(coach);
 
         // Create sample students
         var students = new List<User>();
         foreach (var profile in StudentProfiles)
         {
-            var student = User.CreateStudent(profile.Email, profile.FirstName, profile.LastName);
+            var student = User.CreateStudent(
+                profile.Email,
+                seedPasswordHash,
+                profile.FirstName,
+                profile.LastName);
             students.Add(student);
             context.Users.Add(student);
         }

@@ -105,7 +105,7 @@ Frontend must follow:
 Infrastructure must:
 
 - Use **Bicep** for Infrastructure-as-Code.
-- Target **Azure** resources (Container Apps / App Service, PostgreSQL Flexible Server, Blob Storage, AD B2C, Key Vault).
+- Target **Azure** resources for hosting/data where required (Container Apps / App Service, PostgreSQL Flexible Server, Blob Storage, Key Vault); authentication is self-hosted in the application and does not require B2C.
 - Be modular: separate modules for app, database, storage, auth, networking.
 - Support multiple environments (dev/stage/prod) via parameters.
 
@@ -153,11 +153,11 @@ All backend errors should use **ProblemDetails** (extended):
 
 Authentication should be:
 
-- **Token-based** (e.g., JWT access tokens)
-- **Stateless** on the server
-- Ready for:
-  - First-party login
-  - Future OAuth providers (e.g., Google) as an extension
+- **Self-hosted and cookie-based** with ASP.NET Core authentication
+- `HttpOnly`, `Secure`, and `SameSite=Strict` session cookies
+- Protected by antiforgery validation on mutating endpoints and rate limiting on credential endpoints
+- Backed by database user roles that are revalidated on authenticated requests
+- Ready for future passkeys/WebAuthn and optional external providers without making an external identity service a runtime dependency
 
 Security rules:
 

@@ -9,7 +9,7 @@ public static class ProgressEndpoints
     {
         var group = app.MapGroup("/api/v1/my")
             .WithTags("Progress")
-            .RequireAuthorization();
+            .RequireAuthorization("Student");
 
         // GET /api/v1/my/progress
         group.MapGet("/progress", GetMyProgress)

@@ -1,0 +1,23 @@
+<main class="student-home">
+  <header class="student-home__header">
+    <span class="student-home__brand">Booty by Beighley</span>
+    <button
+      class="student-home__logout"
+      type="button"
+      [disabled]="isLoggingOut()"
+      (click)="logout()"
+    >
+      {{ isLoggingOut() ? 'Signing out...' : 'Sign out' }}
+    </button>
+  </header>
+
+  @if (logoutError()) {
+    <p class="student-home__logout-error" role="alert">{{ logoutError() }}</p>
+  }
+
+  <section class="student-home__welcome">
+    <p class="student-home__eyebrow">Student home</p>
+    <h1>{{ user()?.name }}</h1>
+    <p>Your training space is ready.</p>
+  </section>
+</main>

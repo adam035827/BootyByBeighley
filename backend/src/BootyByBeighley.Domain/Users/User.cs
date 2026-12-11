@@ -5,6 +5,7 @@ namespace BootyByBeighley.Domain.Users;
 public class User : Entity
 {
     public string Email { get; private set; } = string.Empty;
+    public string PasswordHash { get; private set; } = string.Empty;
     public UserRole Role { get; private set; }
     public string FirstName { get; private set; } = string.Empty;
     public string LastName { get; private set; } = string.Empty;
@@ -25,11 +26,14 @@ public class User : Entity
 
     public static User CreateStudent(
         string email,
+        string passwordHash,
         string firstName,
         string lastName)
     {
         if (string.IsNullOrWhiteSpace(email))
             throw new ArgumentException("Email is required", nameof(email));
+        if (string.IsNullOrWhiteSpace(passwordHash))
+            throw new ArgumentException("PasswordHash is required", nameof(passwordHash));
         if (string.IsNullOrWhiteSpace(firstName))
             throw new ArgumentException("FirstName is required", nameof(firstName));
         if (string.IsNullOrWhiteSpace(lastName))
@@ -37,9 +41,10 @@ public class User : Entity
 
         return new User
         {
-            Email = email,
-            FirstName = firstName,
-            LastName = lastName,
+            Email = email.Trim().ToLowerInvariant(),
+            PasswordHash = passwordHash,
+            FirstName = firstName.Trim(),
+            LastName = lastName.Trim(),
             Role = UserRole.Student,
             SubscriptionStatus = SubscriptionStatus.Active,
             CreatedAt = DateTime.UtcNow
@@ -48,11 +53,14 @@ public class User : Entity
 
     public static User CreateCoach(
         string email,
+        string passwordHash,
         string firstName,
         string lastName)
     {
         if (string.IsNullOrWhiteSpace(email))
             throw new ArgumentException("Email is required", nameof(email));
+        if (string.IsNullOrWhiteSpace(passwordHash))
+            throw new ArgumentException("PasswordHash is required", nameof(passwordHash));
         if (string.IsNullOrWhiteSpace(firstName))
             throw new ArgumentException("FirstName is required", nameof(firstName));
         if (string.IsNullOrWhiteSpace(lastName))
@@ -60,9 +68,10 @@ public class User : Entity
 
         return new User
         {
-            Email = email,
-            FirstName = firstName,
-            LastName = lastName,
+            Email = email.Trim().ToLowerInvariant(),
+            PasswordHash = passwordHash,
+            FirstName = firstName.Trim(),
+            LastName = lastName.Trim(),
             Role = UserRole.Coach,
             SubscriptionStatus = SubscriptionStatus.Active,
             CreatedAt = DateTime.UtcNow
@@ -72,6 +81,7 @@ public class User : Entity
     public static User Reconstitute(
         Guid id,
         string email,
+        string passwordHash,
         UserRole role,
         string firstName,
         string lastName,
@@ -88,6 +98,7 @@ public class User : Entity
         {
             Id = id,
             Email = email,
+            PasswordHash = passwordHash,
             Role = role,
             FirstName = firstName,
             LastName = lastName,
@@ -100,6 +111,14 @@ public class User : Entity
             HeartRateMaxBpm = heartRateMaxBpm,
             CaloriesBurned = caloriesBurned
         };
+    }
+
+    public void SetPasswordHash(string passwordHash)
+    {
+        if (string.IsNullOrWhiteSpace(passwordHash))
+            throw new ArgumentException("PasswordHash is required", nameof(passwordHash));
+
+        PasswordHash = passwordHash;
     }
 
     public void UpdateProfile(

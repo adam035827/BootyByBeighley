@@ -30,17 +30,18 @@ Use `COMPETITOR_RESEARCH.md` as supporting evidence for scope and interaction de
 
 ## Branding
 
-### Current Theme: White & Vibrant Red
+### Current Theme: Cobalt, Blue, Blush & Warm Off-White
 
-The app uses a **white background with vibrant red accents** as the primary brand colors.
+The app uses a calm cobalt-blue foundation with pale blue, blush, and warm off-white surfaces.
 
 | Element | Color | Token |
 |---|---|---|
 | App name | Booty by Beighley | — |
-| Primary color | Vibrant Red `#ff1744` | `--color-primary` |
-| Background | White `#ffffff` | `--color-background` |
-| Surface | Light Gray `#f5f5f5` | `--color-surface` |
-| Text | Dark `#212121` | `--color-text-primary` |
+| Primary color | Cobalt `#2541A3` | `--color-primary` |
+| Secondary surface | Pale blue `#CBDAF0` | `--color-surface` |
+| Accent | Soft blush `#EDBBCF` | `--color-secondary` |
+| Background | Warm off-white `#FFFDFA` | `--color-background` |
+| Text | Deep navy `#20243A` | `--color-text-primary` |
 | Logo | TBD | Use a text wordmark as fallback |
 
 ### Design Tokens & Theming
@@ -220,14 +221,12 @@ The student's home screen has three sections, with **Today's Workout as the prim
 
 ## Authentication
 
-- **Provider**: **Azure AD B2C**
-  - Issues standard JWTs consumed by the existing JWT Bearer middleware in the backend.
-  - Free tier covers up to 50,000 monthly active users.
-  - Built-in support for Google and Apple as identity providers — social login can be enabled via configuration when required, with no backend code changes.
-  - Handles self-service registration, login, password reset, and token refresh out of the box.
-- **Roles**: A custom claim (`role`) in the JWT distinguishes `Coach` from `Student`. The `Coach` role is a **database flag** — not hardcoded to a specific email — so additional coaches can be granted access in the future without code changes.
-- **Social login** (Google + Apple): planned for a future release. Note — Apple App Store requires **Sign in with Apple** to be offered if any third-party social login is available; Google and Apple must therefore be added together.
-- **v1**: Email/password login only via Azure AD B2C local accounts.
+- **Provider**: self-hosted ASP.NET Core cookie authentication backed by the application's PostgreSQL `User` records. No external identity provider is required for v1.
+- Passwords are hashed with ASP.NET Core's `PasswordHasher` and never returned by DTOs. Registration always creates a `Student`; coach access is granted only through a controlled database/admin provisioning workflow.
+- Login issues an `HttpOnly`, `Secure`, `SameSite=Strict` authentication cookie. The Angular app does not store access tokens in browser storage.
+- Mutating same-origin requests use antiforgery tokens, login/register attempts are rate-limited, and the API validates sessions and the current database role on authenticated requests.
+- **Roles**: the `role` cookie claim is populated from `User.Role` and refreshed from the database, distinguishing `Coach` from `Student`. Backend policies remain authoritative; frontend guards only improve navigation.
+- A future passkey/WebAuthn rollout should be preferred over adding more password-only flows. Social login remains a later integration decision and is not an authentication dependency.
 
 ---
 
@@ -237,8 +236,8 @@ The student's home screen has three sections, with **Today's Workout as the prim
 
 | Area | Summary | Status |
 |---|---|---|
-| Authentication (Azure AD B2C) | Email/password via Azure AD B2C; JWT role claims; social login ready for v2 | Planned |
-| Self-registration | Students create their own accounts via Azure AD B2C | Planned |
+| Authentication (self-hosted) | Email/password, secure cookies, CSRF protection, role policies, and Angular role routing | Partial — core login/logout/role flow complete; account lifecycle pending |
+| Self-registration | Students create their own accounts; registration always assigns the Student role | Complete basic flow; onboarding handoff pending |
 | Onboarding questionnaire | Fixed-option questions; answers drive automated plan matching | Planned |
 | Questionnaire matching rules | Coach defines explicit rules in admin; first match wins | Planned |
 | Plan completion & auto-renewal | 2-week warning prompt; auto-renews if student takes no action; changeable at any time | Planned |
@@ -260,7 +259,7 @@ The student's home screen has three sections, with **Today's Workout as the prim
 | Workout download (offline) | Students download a workout for offline gym use | Planned (later) |
 | Background audio setting | Per-student setting (default ON) to keep Spotify/Apple Music playing during videos | Planned |
 | Smartwatch health sync | Pull heart rate + calories from HealthKit / Health Connect at workout completion | Planned (v2) |
-| Social login (Google + Apple) | Added together (App Store requirement); Azure AD B2C identity providers | Planned (v2) |
+| Social login (Google & Apple) | Optional future enhancement; not required for the self-hosted v1 identity model | Planned (v2) |
 | Payments | Stripe integration; student subscription gating access | Planned (v2) |
 | Notifications | Push/email reminders for scheduled workouts | Out of scope (v1) |
 | Mobile app distribution | Capacitor wrapper for iOS App Store and Google Play Store | Planned |
@@ -335,7 +334,7 @@ The template's original Cosmos DB infrastructure layer has been **replaced with 
 | `WorkoutPlan`, `Workout`, `Movement`, `Questionnaire`, `QuestionnaireResponse`, `MatchingRule`, `PlanEnrollment`, `WorkoutLogEntry`, `WorkoutFeedback`, `MissedWorkout`, `PersonalRecord`, `User` | `BootyByBeighley.Domain` |
 | EF Core `DbContext`, repositories, PostgreSQL configuration | `BootyByBeighley.Infrastructure` |
 | Azure Blob Storage client (video upload/retrieval) | `BootyByBeighley.Infrastructure` |
-| Azure AD B2C JWT Bearer validation | `BootyByBeighley.Api` |
+| Cookie authentication, CSRF, session validation, and role policies | `BootyByBeighley.Api` |
 | CQRS handlers for each feature | `BootyByBeighley.Application` |
 | Minimal API endpoints | `BootyByBeighley.Api` |
 | Angular feature modules | `frontend/app/src/app/features/` |

@@ -1,0 +1,98 @@
+<main class="auth-page register">
+  <header class="auth-page__header">
+    <a class="auth-page__brand" routerLink="/" aria-label="Booty by Beighley home">
+      <span class="auth-page__mark" aria-hidden="true">B</span>
+      <span>Booty by Beighley</span>
+    </a>
+  </header>
+
+  <section class="auth-page__content">
+    <form class="auth-page__form" (submit)="$event.preventDefault(); submit()">
+      <div class="auth-page__heading">
+        <p class="auth-page__eyebrow">Student registration</p>
+        <h1>Create your account</h1>
+        <p>One account for your training plan and progress.</p>
+      </div>
+
+      @if (error()) {
+        <p class="auth-page__error" role="alert">{{ error() }}</p>
+      }
+
+      <div class="auth-page__field-row">
+        <label class="auth-page__field" for="register-first-name">
+          <span>First name</span>
+          <input
+            id="register-first-name"
+            type="text"
+            name="firstName"
+            autocomplete="given-name"
+            required
+            [value]="firstName()"
+            (input)="updateFirstName($event)"
+          />
+        </label>
+
+        <label class="auth-page__field" for="register-last-name">
+          <span>Last name</span>
+          <input
+            id="register-last-name"
+            type="text"
+            name="lastName"
+            autocomplete="family-name"
+            required
+            [value]="lastName()"
+            (input)="updateLastName($event)"
+          />
+        </label>
+      </div>
+
+      <label class="auth-page__field" for="register-email">
+        <span>Email</span>
+        <input
+          id="register-email"
+          type="email"
+          name="email"
+          autocomplete="username"
+          inputmode="email"
+          required
+          [value]="email()"
+          (input)="updateEmail($event)"
+        />
+      </label>
+
+      <div class="auth-page__field">
+        <label for="register-password">Password</label>
+        <div class="auth-page__password">
+          <input
+            id="register-password"
+            [type]="showPassword() ? 'text' : 'password'"
+            name="password"
+            autocomplete="new-password"
+            minlength="12"
+            required
+            [value]="password()"
+            (input)="updatePassword($event)"
+          />
+          <button
+            type="button"
+            class="auth-page__password-toggle"
+            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+            (click)="togglePasswordVisibility()"
+          >
+            {{ showPassword() ? 'Hide' : 'Show' }}
+          </button>
+        </div>
+        <small>Use at least 12 characters.</small>
+      </div>
+
+      <button class="auth-page__submit" type="submit" [disabled]="isLoading()">
+        {{ isLoading() ? 'Creating student account...' : 'Create student account' }}
+      </button>
+
+      <p class="auth-page__switch">
+        Already have an account?
+        <a routerLink="/login">Sign in</a>
+      </p>
+    </form>
+  </section>
+</main>

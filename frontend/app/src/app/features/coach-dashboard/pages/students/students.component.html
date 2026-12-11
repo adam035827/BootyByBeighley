@@ -5,25 +5,25 @@
   </div>
 
   <div class="students__content">
-    @if(loading()) {
+    @if(isLoading()) {
       <div class="students__loading">
         <p>Loading students...</p>
       </div>
     }
 
-    @if(error() && !loading()) {
+    @if(error() && !isLoading()) {
       <div class="students__error">
         <p>{{ error() }}</p>
       </div>
     }
 
-    @if(!loading() && !error() && students().length === 0) {
+    @if(!isLoading() && !error() && students().length === 0) {
       <div class="students__empty">
         <p>No students enrolled yet.</p>
       </div>
     }
 
-    @if(!loading() && !error() && students().length > 0) {
+    @if(!isLoading() && !error() && students().length > 0) {
       <div class="students__list">
         @for (student of students(); track student.id) {
           <div class="student-card">

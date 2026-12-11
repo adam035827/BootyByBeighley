@@ -24,9 +24,11 @@ The backend requires the following secrets via [.NET user secrets](https://learn
 ```powershell
 cd backend/src/BootyByBeighley.Api
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "<postgres-connection-string>"
-dotnet user-secrets set "AzureAdB2C:ClientSecret" "<b2c-client-secret>"
+dotnet user-secrets set "Seed:CoachPassword" "<strong-unique-coach-password>"
 dotnet user-secrets set "Azure:BlobStorage:ConnectionString" "<blob-storage-connection-string>"
 ```
+
+`Seed:CoachPassword` initializes only passwordless seeded coach accounts; it does not overwrite an existing coach password. Production must provision credentials through a controlled administrative process rather than development seeding.
 
 ### Running
 
@@ -58,7 +60,7 @@ The generated file is `frontend/app/src/app/core/api/api.ts`. **Do not edit it m
 | Backend CQRS | Pure DI (native interfaces) | — |
 | Backend validation | .NET 10 native (`[Required]`, etc.) | — |
 | Backend persistence | PostgreSQL via EF Core + Npgsql | Latest stable |
-| Backend auth | Azure AD B2C + JWT Bearer | — |
+| Backend auth | Self-hosted ASP.NET Core cookies + database roles | — |
 | Backend video storage | Azure Blob Storage SDK | Latest stable |
 | Frontend framework | Angular | 21 |
 | Frontend mobile wrapper | Capacitor | Latest stable |
@@ -87,12 +89,12 @@ Booty-by-Beighley/
       BootyByBeighley.Infrastructure.Tests/
   frontend/
     app/src/app/
-      core/           # Interceptors, guards, services, auth (Azure AD B2C)
+      core/           # Interceptors, guards, services, self-hosted cookie auth
       shared/         # Reusable components, pipes, directives
       features/       # One folder per domain feature (lazy-loaded)
       styles/         # SCSS design tokens, reset, typography
   infrastructure/
-    modules/          # Bicep modules (app, database, storage, b2c, keyvault, networking)
+    modules/          # Bicep modules (app, database, storage, keyvault, networking)
     environments/     # Per-environment parameter files
     main.bicep
   docs/               # APP.md, INSTRUCTIONS.md, FEATURES.md, AGENTS.md
@@ -215,10 +217,15 @@ The repository interfaces (e.g. `ITodoItemRepository`) are the seam between Appl
 
 ### Authentication
 
-- Stateless JWT Bearer tokens
-- Configured via `builder.Services.AddAuthentication().AddJwtBearer()`
-- JWT configuration (issuer, audience, signing key) comes from Key Vault / environment config
-- Use `[Authorize]` / `.RequireAuthorization()` on all protected endpoints
+- Self-hosted ASP.NET Core cookie authentication; no external identity service is required
+- Password hashes use ASP.NET Core `PasswordHasher` and remain inside Infrastructure/domain persistence; never expose hashes in DTOs
+- Authentication cookie is `HttpOnly`, `Secure`, `SameSite=Strict`, with an eight-hour sliding idle timeout in production; requests other than local Development must use HTTPS
+- Configure `DataProtection:KeysPath` outside Development with persistent, access-controlled storage; the API fails startup without it so cookie and antiforgery keys survive restarts safely
+- Login establishes `sub`, `name`, `email`, and `role` claims from the database `User`; the cookie principal is revalidated against the database on authenticated requests
+- Use named `Coach` and `Student` authorization policies on all role-protected endpoints
+- Mutating endpoints require antiforgery tokens; Angular obtains the request token from `/api/v1/auth/csrf`
+- Login and registration are rate-limited; do not add bearer tokens to browser storage
+- Frontend route guards provide navigation only; backend policies are the security boundary
 
 ---
 
