@@ -88,7 +88,11 @@
               [attr.aria-controls]="'assignment-panel-' + student.id"
               (click)="openAssignment(student)"
             >
-              {{ assignmentStudentId() === student.id ? 'Close plan assignment' : 'Assign plan' }}
+              {{ assignmentStudentId() === student.id
+                ? 'Close plan management'
+                : student.activeEnrollments.length > 0
+                  ? 'Manage plans'
+                  : 'Assign plan' }}
             </button>
 
             @if (assignmentStudentId() === student.id) {
@@ -97,7 +101,117 @@
                 [id]="'assignment-panel-' + student.id"
                 [attr.aria-labelledby]="'assign-plan-' + student.id"
               >
-                <h3>Plan assignment</h3>
+                <h3>Manage plans</h3>
+
+                @if (areEnrollmentsLoading()) {
+                  <p class="assignment-panel__status" aria-live="polite">Loading all enrollments...</p>
+                } @else if (enrollmentsError()) {
+                  <p class="assignment-panel__error" role="alert">{{ enrollmentsError() }}</p>
+                  <button type="button" class="button button--secondary" (click)="loadStudentEnrollments(student.id)">
+                    Try again
+                  </button>
+                } @else {
+                  <ul class="enrollment-detail-list" aria-label="All plan enrollments">
+                    @for (enrollment of studentEnrollments(); track enrollment.enrollmentId) {
+                      <li class="enrollment-detail-list__item">
+                        <div class="enrollment-detail-list__copy">
+                          <div class="enrollment-detail-list__title">
+                            <strong>{{ enrollment.planName }}</strong>
+                            <span class="enrollment-status enrollment-status--{{ enrollment.status.toLowerCase() }}">
+                              {{ enrollment.status }}
+                            </span>
+                          </div>
+                          <span>
+                            {{ formatEnrollmentDate(enrollment.startDate) }} -
+                            {{ formatEnrollmentDate(enrollment.endDate) }}
+                          </span>
+                          <span>{{ getTrainingDaysDisplay(enrollment.selectedTrainingDays) }}</span>
+                        </div>
+
+                        <div class="enrollment-detail-list__actions">
+                          @if (enrollment.status === 'Active') {
+                            <button
+                              type="button"
+                              class="button button--compact button--secondary"
+                              [disabled]="lifecycleEnrollmentId() !== null"
+                              (click)="requestLifecycleAction(enrollment, 'pause')"
+                            >Pause</button>
+                          } @else if (enrollment.status === 'Paused') {
+                            <button
+                              type="button"
+                              class="button button--compact button--secondary"
+                              [disabled]="lifecycleEnrollmentId() !== null"
+                              (click)="requestLifecycleAction(enrollment, 'resume')"
+                            >Resume</button>
+                          }
+                          @if (enrollment.status === 'Active' || enrollment.status === 'Paused') {
+                            <button
+                              type="button"
+                              class="button button--compact button--secondary"
+                              [disabled]="isSaving()"
+                              (click)="beginSwap(enrollment)"
+                            >Swap</button>
+                            <button
+                              type="button"
+                              class="button button--compact button--secondary"
+                              [disabled]="lifecycleEnrollmentId() !== null"
+                              (click)="requestLifecycleAction(enrollment, 'complete')"
+                            >Complete</button>
+                          }
+                          @if (enrollment.status !== 'Archived') {
+                            <button
+                              type="button"
+                              class="button button--compact button--danger"
+                              [disabled]="lifecycleEnrollmentId() !== null"
+                              (click)="requestLifecycleAction(enrollment, 'archive')"
+                            >Archive</button>
+                          }
+                        </div>
+
+                        @if (lifecycleConfirmation()?.enrollment?.enrollmentId === enrollment.enrollmentId) {
+                          <div class="lifecycle-confirmation" role="alertdialog" aria-labelledby="lifecycle-confirmation-title">
+                            <strong id="lifecycle-confirmation-title">
+                              {{ lifecycleConfirmation()?.action === 'complete' ? 'Complete' : 'Archive' }}
+                              {{ enrollment.planName }}?
+                            </strong>
+                            <p>
+                              {{ lifecycleConfirmation()?.action === 'complete'
+                                ? 'This ends the active assignment while keeping its workout history.'
+                                : 'This removes the assignment from active plans while keeping its workout history.' }}
+                            </p>
+                            <div class="lifecycle-confirmation__actions">
+                              <button
+                                type="button"
+                                class="button button--danger"
+                                (click)="confirmLifecycleAction()"
+                              >
+                                {{ lifecycleConfirmation()?.action === 'complete' ? 'Complete plan' : 'Archive plan' }}
+                              </button>
+                              <button type="button" class="button button--secondary" (click)="cancelLifecycleConfirmation()">
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        }
+                      </li>
+                    } @empty {
+                      <li class="enrollment-detail-list__empty">No plan history yet.</li>
+                    }
+                  </ul>
+                }
+
+                @if (lifecycleError()) {
+                  <p class="assignment-panel__error" role="alert">{{ lifecycleError() }}</p>
+                }
+
+                <div class="assignment-panel__form-heading">
+                  <h4>{{ assignmentMode() === 'swap' ? 'Swap ' + swapSourceEnrollment()?.planName : 'Assign or update a plan' }}</h4>
+                  @if (assignmentMode() === 'swap') {
+                    <button type="button" class="assignment-panel__cancel-swap" (click)="beginAssignment()">
+                      Cancel swap
+                    </button>
+                  }
+                </div>
 
                 @if (arePlansLoading()) {
                   <p class="assignment-panel__status" aria-live="polite">Loading plans...</p>
@@ -127,17 +241,24 @@
                   </div>
 
                   @if (selectedPlan(); as plan) {
-                    <div class="assignment-panel__field">
-                      <label [for]="'start-date-' + student.id">Start date</label>
-                      <input
-                        [id]="'start-date-' + student.id"
-                        type="date"
-                        [min]="today"
-                        [value]="startDate()"
-                        [disabled]="isSaving()"
-                        (change)="onStartDateChanged($event)"
-                      />
-                    </div>
+                    @if (assignmentMode() === 'swap') {
+                      <div class="assignment-panel__effective-date">
+                        <span>Effective date</span>
+                        <strong>Today, {{ formatEnrollmentDate(today) }}</strong>
+                      </div>
+                    } @else {
+                      <div class="assignment-panel__field">
+                        <label [for]="'start-date-' + student.id">Start date</label>
+                        <input
+                          [id]="'start-date-' + student.id"
+                          type="date"
+                          [min]="today"
+                          [value]="startDate()"
+                          [disabled]="isSaving()"
+                          (change)="onStartDateChanged($event)"
+                        />
+                      </div>
+                    }
 
                     <fieldset class="assignment-panel__days" [disabled]="isSaving()">
                       <legend>

@@ -150,14 +150,45 @@ public class PlanEnrollment : Entity
         CompletedAt = null;
     }
 
+    public void Pause()
+    {
+        if (Status != PlanEnrollmentStatus.Active)
+            throw new InvalidOperationException("Only an active plan enrollment can be paused.");
+
+        Status = PlanEnrollmentStatus.Paused;
+    }
+
+    public void Resume()
+    {
+        Resume(DateTime.UtcNow);
+    }
+
+    public void Resume(DateTime utcNow)
+    {
+        if (utcNow.Kind != DateTimeKind.Utc)
+            throw new ArgumentException("The current time must be UTC.", nameof(utcNow));
+        if (Status != PlanEnrollmentStatus.Paused)
+            throw new InvalidOperationException("Only a paused plan enrollment can be resumed.");
+        if (DateOnly.FromDateTime(PlannedEndDate) < DateOnly.FromDateTime(utcNow))
+            throw new InvalidOperationException("An expired plan enrollment cannot be resumed.");
+
+        Status = PlanEnrollmentStatus.Active;
+    }
+
     public void Complete()
     {
+        if (Status is not (PlanEnrollmentStatus.Active or PlanEnrollmentStatus.Paused))
+            throw new InvalidOperationException("Only an active or paused plan enrollment can be completed.");
+
         Status = PlanEnrollmentStatus.Completed;
         CompletedAt = DateTime.UtcNow;
     }
 
     public void Archive()
     {
+        if (Status is not (PlanEnrollmentStatus.Active or PlanEnrollmentStatus.Paused))
+            throw new InvalidOperationException("Only an active or paused plan enrollment can be archived.");
+
         Status = PlanEnrollmentStatus.Archived;
     }
 }

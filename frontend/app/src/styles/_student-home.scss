@@ -1,0 +1,82 @@
+app-student-home {
+  display: block;
+  min-height: 100dvh;
+  background: var(--color-background);
+}
+
+.student-home {
+  min-height: 100dvh;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: calc(env(safe-area-inset-top) + var(--space-3)) var(--space-4) var(--space-3);
+    border-bottom: 3px solid var(--color-secondary);
+    background: var(--color-text-inverse);
+  }
+
+  &__brand { color: var(--color-primary-dark); font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); }
+  &__header-actions { display: flex; align-items: center; gap: var(--space-1); }
+  &__text-action { min-height: 2.75rem; padding: 0 var(--space-2); color: var(--color-text-secondary); font-weight: var(--font-weight-semibold); }
+  &__message { margin: 0; padding: var(--space-3) var(--space-4); &--error { background: rgb(179 38 62 / 0.1); color: var(--color-error); } }
+  &__intro { padding: var(--space-8) var(--space-5) var(--space-6); background: var(--color-primary-light);
+    h1 { max-width: 18ch; margin: 0; color: var(--color-text-primary); font-size: var(--font-size-3xl); letter-spacing: 0; }
+    > p:last-child { margin-top: var(--space-3); color: var(--color-text-secondary); }
+  }
+  &__eyebrow, &__workout-order { margin-bottom: var(--space-2); color: var(--color-primary-dark); font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); text-transform: uppercase; }
+  &__content { padding: var(--space-6) var(--space-5) calc(env(safe-area-inset-bottom) + var(--space-8)); }
+  &__loading, &__empty, &__error { padding: var(--space-8) 0; text-align: center; }
+  &__loading { color: var(--color-text-secondary); }
+  &__error p, &__empty p { max-width: 34rem; margin: var(--space-2) auto var(--space-5); color: var(--color-text-secondary); }
+  &__date { margin: 0 0 var(--space-1); color: var(--color-primary-dark); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); }
+  &__list-heading { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: var(--space-3); border-bottom: 2px solid var(--color-text-primary);
+    h2 { margin: 0; font-size: var(--font-size-xl); }
+  }
+  &__workouts { margin: 0; padding: 0; list-style: none; }
+  &__workout { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-4); align-items: center; padding: var(--space-5) 0; border-bottom: 1px solid rgb(88 96 120 / 0.28); }
+  &__workout-copy { min-width: 0;
+    h3 { margin: 0 0 var(--space-2); font-size: var(--font-size-lg); }
+    > p:not(.student-home__workout-order) { margin-top: var(--space-2); color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+  }
+  &__workout-meta { font-weight: var(--font-weight-semibold); }
+  &__status { display: inline-block; margin-top: var(--space-3) !important; padding: var(--space-1) var(--space-2); border-left: 3px solid var(--color-success); background: rgb(36 145 91 / 0.1); color: var(--color-success) !important; font-weight: var(--font-weight-bold);
+    &--missed { border-left-color: var(--color-error); background: rgb(179 38 62 / 0.1); color: var(--color-error) !important; }
+  }
+  &__start, &__primary, &__secondary { min-height: 2.75rem; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-md); background: var(--color-primary); color: var(--color-text-inverse); font-weight: var(--font-weight-bold); }
+  &__secondary { border: 1px solid var(--color-border); background: var(--color-text-inverse); color: var(--color-primary-dark); }
+  &__calendar { margin-top: var(--space-8); padding-top: var(--space-6); border-top: 1px solid var(--color-border); }
+  &__calendar-heading { display: grid; gap: var(--space-3); align-items: end; margin-bottom: var(--space-4); h2 { margin: 0; font-size: var(--font-size-lg); } }
+  &__calendar-controls { display: grid; grid-template-columns: 2.75rem minmax(5rem, auto) 2.75rem; justify-content: end; gap: var(--space-2); }
+  &__icon-button, &__today-button { min-width: 2.75rem; min-height: 2.75rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-text-inverse); color: var(--color-primary-dark); font: inherit; font-weight: var(--font-weight-bold); }
+  &__calendar-state { margin: 0; padding: var(--space-5) var(--space-3); color: var(--color-text-secondary); text-align: center;
+    &--error { border-left: 3px solid var(--color-error); background: rgb(179 38 62 / 0.08); color: var(--color-error); p { margin: 0 0 var(--space-3); } }
+  }
+  &__week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.25rem; }
+  &__day { min-width: 0; padding: var(--space-1); border-top: 3px solid var(--color-border); background: rgb(203 218 240 / 0.18); &--today { border-top-color: var(--color-primary); background: rgb(37 65 163 / 0.08); } }
+  &__day-heading { display: grid; justify-items: center; min-height: 2.75rem; padding-bottom: var(--space-2); font-size: 0.625rem; text-transform: uppercase; strong { font-size: var(--font-size-sm); } }
+  &__rest-day { margin: 0; padding: var(--space-2) 0; color: var(--color-text-secondary); font-size: 0.625rem; text-align: center; }
+  &__day-workouts { display: grid; gap: var(--space-1); }
+  &__calendar-workout { display: grid; align-content: center; width: 100%; min-height: 4rem; padding: 0.25rem; overflow: hidden; border: 0; border-left: 3px solid var(--color-primary); border-radius: var(--radius-sm); background: var(--color-text-inverse); color: var(--color-text-primary); font: inherit; text-align: left;
+    > span { display: -webkit-box; overflow: hidden; font-size: 0.625rem; font-weight: var(--font-weight-bold); line-height: 1.2; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    small { margin-top: 0.25rem; color: var(--color-text-secondary); font-size: 0.55rem; overflow-wrap: anywhere; }
+    &--completed { border-left-color: var(--color-success); background: rgb(36 145 91 / 0.08); }
+    &--missed { border-left-color: var(--color-error); background: rgb(179 38 62 / 0.08); }
+  }
+  &__calendar-empty { margin: var(--space-4) 0 0; color: var(--color-text-secondary); font-size: var(--font-size-sm); text-align: center; }
+  &__plans { margin-top: var(--space-8);
+    ul { margin: 0; padding: 0; list-style: none; }
+    li { display: grid; gap: var(--space-1); padding: var(--space-4) 0; border-bottom: 1px solid var(--color-border); span { color: var(--color-text-secondary); font-size: var(--font-size-sm); } }
+  }
+  &__sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+  @media (min-width: 768px) {
+    &__header, &__intro, &__content { padding-left: max(var(--space-8), calc((100vw - 960px) / 2)); padding-right: max(var(--space-8), calc((100vw - 960px) / 2)); }
+    &__calendar-heading { grid-template-columns: 1fr auto; }
+    &__week { gap: var(--space-2); }
+    &__day { padding: var(--space-2); }
+    &__day-heading { font-size: var(--font-size-xs); }
+    &__calendar-workout { min-height: 5rem; padding: var(--space-2); > span, small { font-size: var(--font-size-xs); } }
+  }
+}

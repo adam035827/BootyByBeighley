@@ -7,6 +7,7 @@ import {
   StudentClient,
   StudentPlanDto,
   StudentScheduleDto,
+  StudentWeekScheduleDto,
 } from '../../core/api/api';
 import { AuthService } from '../../core/services/auth.service';
 import { ErrorService } from '../../core/services/error.service';
@@ -69,12 +70,19 @@ const todaySchedule: StudentScheduleDto = {
   ],
 };
 
+const weekSchedule: StudentWeekScheduleDto = {
+  startDate: '2026-12-07',
+  endDate: '2026-12-13',
+  days: [],
+};
+
 describe('StudentHomeComponent', () => {
   let fixture: ComponentFixture<StudentHomeComponent>;
   let router: Router;
   let studentClient: {
     getMyPlans: ReturnType<typeof vi.fn>;
     getMySchedule: ReturnType<typeof vi.fn>;
+    getMyWeekSchedule: ReturnType<typeof vi.fn>;
   };
   const auth = {
     currentUser: signal<CurrentUserDto | null>(student),
@@ -86,7 +94,11 @@ describe('StudentHomeComponent', () => {
     globalThis.sessionStorage.clear();
     auth.currentUser.set(student);
     auth.logout.mockResolvedValue(undefined);
-    studentClient = { getMyPlans: vi.fn(), getMySchedule: vi.fn() };
+    studentClient = {
+      getMyPlans: vi.fn(),
+      getMySchedule: vi.fn(),
+      getMyWeekSchedule: vi.fn().mockReturnValue(of(weekSchedule)),
+    };
 
     await TestBed.configureTestingModule({
       imports: [StudentHomeComponent],
@@ -153,6 +165,65 @@ describe('StudentHomeComponent', () => {
 
     expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('Next workout');
     expect(fixture.nativeElement.textContent).toContain('Coming up');
+  });
+
+  it('renders seven local Monday-based days and navigates by occurrence status', async () => {
+    studentClient.getMyPlans.mockReturnValue(of(plans));
+    studentClient.getMySchedule.mockReturnValue(of(todaySchedule));
+    studentClient.getMyWeekSchedule.mockReturnValue(of({
+      startDate: '2026-12-07',
+      endDate: '2026-12-13',
+      days: [
+        {
+          date: '2026-12-07',
+          workouts: [
+            { ...todaySchedule.workouts[0], scheduledDate: '2026-12-07', status: 'Completed' },
+          ],
+        },
+        {
+          date: '2026-12-09',
+          workouts: [
+            { ...todaySchedule.workouts[0], scheduledDate: '2026-12-09', status: 'Missed' },
+          ],
+        },
+        {
+          date: '2026-12-11',
+          workouts: [todaySchedule.workouts[0]],
+        },
+      ],
+    }));
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    createComponent();
+
+    expect(studentClient.getMyWeekSchedule.mock.calls[0][0]).toMatch(/-?12-?07$/);
+    expect(studentClient.getMyWeekSchedule.mock.calls[0][1]).toMatch(/-?12-?13$/);
+    expect(fixture.nativeElement.querySelectorAll('.student-home__day')).toHaveLength(7);
+    expect(fixture.nativeElement.textContent).toContain('Upcoming');
+    expect(fixture.nativeElement.textContent).toContain('Completed');
+    expect(fixture.nativeElement.textContent).toContain('Missed');
+
+    await fixture.componentInstance.openCalendarWorkout({
+      ...todaySchedule.workouts[0],
+      status: 'Completed',
+    });
+    expect(navigate).toHaveBeenCalledWith(['/student/history'], {
+      queryParams: { scheduledDate: '2026-12-12' },
+    });
+  });
+
+  it('loads previous, today, and next weeks from local Monday starts', () => {
+    studentClient.getMyPlans.mockReturnValue(of(plans));
+    studentClient.getMySchedule.mockReturnValue(of(todaySchedule));
+    createComponent();
+    fixture.componentInstance.previousWeek();
+    const previous = studentClient.getMyWeekSchedule.mock.calls.at(-1);
+    fixture.componentInstance.showToday();
+    const today = studentClient.getMyWeekSchedule.mock.calls.at(-1);
+    fixture.componentInstance.nextWeek();
+    const next = studentClient.getMyWeekSchedule.mock.calls.at(-1);
+
+    expect(previous).not.toEqual(today);
+    expect(next).not.toEqual(today);
   });
 
   it('shows an empty state without active schedule data', () => {

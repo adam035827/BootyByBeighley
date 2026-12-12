@@ -1,8 +1,8 @@
 # Future Features for Agentic Engineering
 
-This document tracks course-ready work and the remaining extensions of features already implemented. Some vertical slices are operational, while their scheduling, presentation, history, and endpoint-integration-test requirements remain incomplete.
+This document tracks course-ready work and the remaining extensions of features already implemented. The weekly training calendar and coach enrollment lifecycle are operational; student self-service scheduling, automation, richer presentation, and endpoint-level integration coverage remain pending.
 
-## 1. Student Workout Logging — Operational Core, Partial Product Workflow
+## 1. Student Workout Logging — Operational Calendar, Execution, and History
 
 Authenticated students can consume coach-assigned active published plans, open a nested workout, record completed or missed work, and return to the student home.
 
@@ -11,14 +11,15 @@ Authenticated students can consume coach-assigned active published plans, open a
 - Student-protected endpoints expose active published-plan summaries, workout execution detail, completion, missed logging, and optional feedback.
 - Workout detail returns ordered movement prescriptions and prior completed set performance for the same enrollment/workout.
 - The mobile-oriented Angular form records reps, weight, duration, and private notes; it supports failed-save retention and retry.
+- The student home provides a Monday-based 7-day calendar with Previous, Today, and Next navigation. It displays Upcoming, Completed, and Missed occurrence statuses and opens logged occurrences in history.
+- Schedule queries use only active published enrollments, so paused, completed, archived, and replaced enrollments do not produce active occurrences.
 - Completion uses a stable operation ID with repository pre-check and unique-conflict handling for idempotent retries.
 - Completed saves update personal records by canonical movement in the completion transaction and flow into the coach's recent-completion activity feed.
 - Missed saves accept an optional reason and notes. Optional 1–5 feedback accepts a coach-visible comment after completion.
-- The NSwag client is generated, and focused frontend component/backend application tests cover the core execution behavior.
+- The NSwag client is generated, and focused frontend component/backend application plus 375px E2E coverage exercise calendar, schedule, execution, and history behavior.
 
 ### Remaining Scope
 
-- Expose the persisted coach-selected training days in a weekly schedule/calendar.
 - Add student self-selection and day-editing controls without changing the plan's required frequency.
 - Add a rich captioned video player and native background-audio/session behavior.
 - Add a PR history/celebration UI (dated student workout history is already operational).
@@ -29,6 +30,8 @@ Authenticated students can consume coach-assigned active published plans, open a
 ### Operational Acceptance Baseline
 
 - Today's workout and no-schedule/next-workout states are derived from persisted coach-selected training days.
+- The Monday-based calendar exposes the persisted active-enrollment schedule, supports Previous/Today/Next navigation, and shows Upcoming, Completed, and Missed occurrence states.
+- Only active enrollments generate schedule occurrences; lifecycle history remains preserved without appearing in the active schedule.
 - Completed and missed workouts are available through the student history UI.
 - Repeating the same completion operation returns the existing result without duplicate logs or PR changes.
 - The student flow remains straightforward and comfortable on a phone, including loading, error, retry, empty, and success states.
@@ -36,31 +39,32 @@ Authenticated students can consume coach-assigned active published plans, open a
 ### Remaining Acceptance Criteria
 
 - Endpoint integration tests prove cross-student access is rejected and feedback/completion activity reaches the expected coach workflow.
-- The weekly calendar accurately exposes each assigned plan's persisted training days.
 - Student self-selection preserves each plan's required frequency and produces understandable schedule updates.
+- Rich media playback keeps captions, transcripts, and background-audio behavior usable on mobile.
 
 ### Course Value
 
-The remaining work extends endpoint-security integration, weekly-calendar presentation, student day editing, rich media, and progress UI around an operational vertical slice.
+The remaining work extends endpoint-security integration, student day editing, rich media, and progress UI around an operational calendar and workout vertical slice.
 
-## 2. Coach Workout Plan Assignment — Operational Core, Remaining Lifecycle UI
+## 2. Coach Workout Plan Assignment — Operational Lifecycle
 
-Coaches can assign published workout plans to students from the student roster. This connects existing plan authoring to active student schedules.
+Coaches can assign and manage published workout plans for students from the student roster. Assignment, lifecycle actions, swaps, and historical preservation connect existing plan authoring to active student schedules.
 
 ### Implemented
 
 - A Coach-protected API creates plan enrollments with a student, published plan, start date, and exactly the plan's required number of distinct training days.
 - The Angular student roster provides a focused, mobile-friendly assignment form with published plans, start-date validation, exact training-day selection, loading/error states, CSRF, and generated-client calls.
 - Assigning a plan that is already active is labeled as an update. An assignment with no workout logs is revised in place. Once logs exist, the old enrollment is archived and a replacement is created effective today or later, preserving the original schedule and history.
+- Coaches can pause/resume unexpired enrollments, complete/archive active or paused enrollments, and swap to a different published plan. Swap archives the source and creates the replacement from the effective date without deleting the prior enrollment or logs.
 - If the student's earlier enrollment for that plan is archived, assignment creates a new active enrollment with a new ID; the archived enrollment remains historical data.
-- Students may hold multiple active plan enrollments, and the persisted enrollment values drive their Today/next workout schedule. Students cannot assign or change plans themselves.
-- Focused application tests cover no-history revision, logged-history archive-and-replace, archived re-enrollment, invalid/missing data, unpublished plans, end-date scheduling, and day-count constraints. Frontend component and 375px Playwright coverage exercise assignment and responsive interaction.
+- Students may hold multiple active plan enrollments, and the persisted enrollment values drive Today, next, and weekly workout schedules. Only active enrollments generate occurrences; students cannot assign or change plans themselves.
+- Focused application tests cover lifecycle transitions, no-history revision, logged-history archive-and-replace, plan swap, archived re-enrollment, invalid/missing data, unpublished plans, end-date scheduling, and day-count constraints. Frontend component and 375px Playwright coverage exercise assignment, lifecycle, swap, history preservation, and responsive interaction.
 
 ### Remaining Scope
 
-- Add coach UI and APIs to archive, pause, or complete an assignment and explicitly swap one plan for another while retaining history.
 - Add student self-selection or editing of training days, preserving the plan's required frequency and making schedule changes explicit.
 - Add questionnaire capture and coach-configured matching rules so future assignments can be automated instead of only manual.
+- Add auto-renewal and phase progression while preserving enrollment and workout history.
 - Define and test the product rule for changing/deleting a published plan that has active enrollments.
 - Add endpoint-level authorization, CSRF, ownership, concurrency, and history-preservation integration tests.
 
@@ -71,11 +75,12 @@ Coaches can assign published workout plans to students from the student roster. 
 - The start date must be today or later in UTC, and selected training days must be distinct and exactly match the plan frequency.
 - Only one active enrollment may exist for a student and plan. A repeated active same-plan assignment revises it rather than creating a duplicate.
 - Assigning a plan after the prior enrollment was archived creates a new record and retains the archived record.
+- Pause, complete, archive, and swap transitions preserve the source enrollment as history; only active enrollments contribute schedule occurrences.
 - Students can consume active assignments through their own schedule but cannot modify them.
 
 ### Course Value
 
-The operational slice exercises domain invariants, active/history modeling, persistence constraints, role-based authorization, generated API integration, mobile interaction, and automated component/application/E2E testing. The remaining work focuses on lifecycle controls and questionnaire-driven assignment rather than rebuilding the existing assignment flow.
+The operational slice exercises domain invariants, lifecycle state transitions, active/history modeling, persistence constraints, role-based authorization, generated API integration, mobile interaction, and automated component/application/E2E testing. Remaining work extends self-service scheduling, automated progression/matching, and endpoint integration coverage rather than rebuilding assignment or lifecycle controls.
 
 ## 3. Personal Record Progress and Student/Coach UI
 
@@ -106,12 +111,14 @@ This feature introduces nontrivial and highly testable business logic rather tha
 
 ## Recommended Implementation Order
 
-1. Coach enrollment lifecycle controls: archive/swap UI, explicit history behavior, and endpoint integration coverage
-2. Student day self-selection and weekly calendar presentation
-3. Questionnaire capture and matching-rule assignment
-4. Personal Record progress and celebration UI
+1. Endpoint integration coverage for Student/Coach authorization, ownership, CSRF, lifecycle actions, swaps, idempotency, and history preservation
+2. Student day self-selection and editing with exact plan-frequency enforcement
+3. Auto-renewal and questionnaire-driven phase progression
+4. Questionnaire capture and matching-rule assignment
+5. Rich captioned media and native/background-audio behavior
+6. Personal Record progress and celebration UI
 
-Coach plan assignment, training-day selection, student scheduling, workout history, and completion-time PR detection are already operational. Subsequent work should extend those foundations rather than duplicate them.
+Coach plan assignment, training-day selection, the Monday-based weekly calendar, active-only schedules, enrollment pause/resume/complete/archive, plan swap, workout history preservation, and completion-time PR detection are operational. Subsequent work should extend those foundations rather than duplicate them.
 
 Each feature can be divided among the project's orchestrator, backend implementer, frontend implementer, test writer, architecture reviewer, code reviewer, and documentation agent. This makes the work suitable for demonstrating planning, delegation, implementation, validation, review, and iteration in an agentic engineering workflow.
 

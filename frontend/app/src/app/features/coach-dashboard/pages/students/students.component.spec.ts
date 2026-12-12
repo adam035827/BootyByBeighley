@@ -4,6 +4,7 @@ import {
   Coach_DashboardClient,
   PlanEnrollmentClient,
   PlanEnrollmentDto,
+  StudentPlanEnrollmentDto,
   StudentRosterItemDto,
   StudentsClient,
   WorkoutPlanItemDto,
@@ -15,7 +16,15 @@ describe('StudentsComponent', () => {
   let fixture: ComponentFixture<StudentsComponent>;
   let studentsClient: { getStudentsRoster: ReturnType<typeof vi.fn> };
   let coachDashboardClient: { getCoachWorkoutPlans: ReturnType<typeof vi.fn> };
-  let planEnrollmentClient: { enrollStudentToPlan: ReturnType<typeof vi.fn> };
+  let planEnrollmentClient: {
+    enrollStudentToPlan: ReturnType<typeof vi.fn>;
+    getStudentPlanEnrollments: ReturnType<typeof vi.fn>;
+    pausePlanEnrollment: ReturnType<typeof vi.fn>;
+    resumePlanEnrollment: ReturnType<typeof vi.fn>;
+    completePlanEnrollment: ReturnType<typeof vi.fn>;
+    archivePlanEnrollment: ReturnType<typeof vi.fn>;
+    swapPlanEnrollment: ReturnType<typeof vi.fn>;
+  };
 
   const publishedPlan: WorkoutPlanItemDto = {
     id: 'plan-1',
@@ -27,6 +36,12 @@ describe('StudentsComponent', () => {
     enrolledStudentsCount: 4,
     workoutCount: 24,
     isPublished: true,
+  };
+  const replacementPlan: WorkoutPlanItemDto = {
+    ...publishedPlan,
+    id: 'plan-2',
+    name: 'Conditioning',
+    trainingFrequencyDaysPerWeek: 2,
   };
   const draftPlan: WorkoutPlanItemDto = {
     ...publishedPlan,
@@ -49,9 +64,17 @@ describe('StudentsComponent', () => {
   beforeEach(async () => {
     studentsClient = { getStudentsRoster: vi.fn().mockReturnValue(of([student])) };
     coachDashboardClient = {
-      getCoachWorkoutPlans: vi.fn().mockReturnValue(of([publishedPlan, draftPlan])),
+      getCoachWorkoutPlans: vi.fn().mockReturnValue(of([publishedPlan, replacementPlan, draftPlan])),
     };
-    planEnrollmentClient = { enrollStudentToPlan: vi.fn() };
+    planEnrollmentClient = {
+      enrollStudentToPlan: vi.fn(),
+      getStudentPlanEnrollments: vi.fn().mockReturnValue(of([])),
+      pausePlanEnrollment: vi.fn(),
+      resumePlanEnrollment: vi.fn(),
+      completePlanEnrollment: vi.fn(),
+      archivePlanEnrollment: vi.fn(),
+      swapPlanEnrollment: vi.fn(),
+    };
 
     await TestBed.configureTestingModule({
       imports: [StudentsComponent],
@@ -302,6 +325,145 @@ describe('StudentsComponent', () => {
     expect(fixture.componentInstance.selectedTrainingDays()).toEqual([1, 3, 5]);
     expect(fixture.componentInstance.startDate()).toBe(today());
     expect(fixture.componentInstance.selectedPlanId()).toBe(publishedPlan.id);
+  });
+
+  it('loads paused enrollments and can pause and resume them', () => {
+    const active: StudentPlanEnrollmentDto = {
+      enrollmentId: 'enrollment-1',
+      planId: publishedPlan.id,
+      planName: publishedPlan.name,
+      startDate: `${today()}T00:00:00Z`,
+      endDate: `${today(56)}T00:00:00Z`,
+      selectedTrainingDays: [1, 3, 5],
+      status: 'Active',
+    };
+    planEnrollmentClient.getStudentPlanEnrollments.mockReturnValue(of([active]));
+    planEnrollmentClient.pausePlanEnrollment.mockReturnValue(of({
+      id: active.enrollmentId,
+      studentId: student.id,
+      planId: active.planId,
+      status: 'Paused',
+      completedAt: null,
+    }));
+    studentsClient.getStudentsRoster.mockReturnValue(of([{
+      ...student,
+      activePlanCount: 1,
+      activeEnrollments: [{
+        enrollmentId: active.enrollmentId,
+        planId: active.planId,
+        planName: active.planName,
+        startDate: active.startDate,
+        endDate: active.endDate,
+        selectedTrainingDays: active.selectedTrainingDays,
+      }],
+    }]));
+    createComponent();
+    openAssignment();
+
+    expect(fixture.nativeElement.textContent).toContain('Active');
+    fixture.componentInstance.requestLifecycleAction(active, 'pause');
+    fixture.detectChanges();
+    expect(planEnrollmentClient.pausePlanEnrollment).toHaveBeenCalledWith(active.enrollmentId);
+    expect(fixture.componentInstance.studentEnrollments()[0].status).toBe('Paused');
+    expect(fixture.componentInstance.students()[0].activePlanCount).toBe(0);
+
+    planEnrollmentClient.resumePlanEnrollment.mockReturnValue(of({
+      id: active.enrollmentId,
+      studentId: student.id,
+      planId: active.planId,
+      status: 'Active',
+      completedAt: null,
+    }));
+    fixture.componentInstance.requestLifecycleAction(
+      { ...active, status: 'Paused' },
+      'resume',
+    );
+    fixture.detectChanges();
+    expect(planEnrollmentClient.resumePlanEnrollment).toHaveBeenCalledWith(active.enrollmentId);
+    expect(fixture.componentInstance.students()[0].activePlanCount).toBe(1);
+  });
+
+  it('requires confirmation before archiving an enrollment', () => {
+    const enrollment: StudentPlanEnrollmentDto = {
+      enrollmentId: 'enrollment-1',
+      planId: publishedPlan.id,
+      planName: publishedPlan.name,
+      startDate: `${today()}T00:00:00Z`,
+      endDate: `${today(56)}T00:00:00Z`,
+      selectedTrainingDays: [1, 3, 5],
+      status: 'Paused',
+    };
+    planEnrollmentClient.getStudentPlanEnrollments.mockReturnValue(of([enrollment]));
+    planEnrollmentClient.archivePlanEnrollment.mockReturnValue(of({
+      id: enrollment.enrollmentId,
+      studentId: student.id,
+      planId: enrollment.planId,
+      status: 'Archived',
+      completedAt: null,
+    }));
+    createComponent();
+    openAssignment();
+
+    fixture.componentInstance.requestLifecycleAction(enrollment, 'archive');
+    fixture.detectChanges();
+    expect(planEnrollmentClient.archivePlanEnrollment).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('[role="alertdialog"]')).not.toBeNull();
+
+    fixture.componentInstance.confirmLifecycleAction();
+    fixture.detectChanges();
+    expect(planEnrollmentClient.archivePlanEnrollment).toHaveBeenCalledWith(enrollment.enrollmentId);
+    expect(fixture.componentInstance.studentEnrollments()[0].status).toBe('Archived');
+  });
+
+  it('swaps a plan with replacement days effective today', () => {
+    const enrollment: StudentPlanEnrollmentDto = {
+      enrollmentId: 'enrollment-1',
+      planId: publishedPlan.id,
+      planName: publishedPlan.name,
+      startDate: `${today(-10)}T00:00:00Z`,
+      endDate: `${today(46)}T00:00:00Z`,
+      selectedTrainingDays: [1, 3, 5],
+      status: 'Active',
+    };
+    const swapped: PlanEnrollmentDto = {
+      id: 'enrollment-2',
+      studentId: student.id,
+      planId: replacementPlan.id,
+      startDate: `${today()}T00:00:00Z`,
+      endDate: `${today(42)}T00:00:00Z`,
+      selectedTrainingDays: [1, 4],
+      status: 'Active',
+    };
+    planEnrollmentClient.getStudentPlanEnrollments.mockReturnValue(of([enrollment]));
+    planEnrollmentClient.swapPlanEnrollment.mockReturnValue(of(swapped));
+    studentsClient.getStudentsRoster.mockReturnValue(of([{
+      ...student,
+      activePlanCount: 1,
+      activeEnrollments: [{
+        enrollmentId: enrollment.enrollmentId,
+        planId: enrollment.planId,
+        planName: enrollment.planName,
+        startDate: enrollment.startDate,
+        endDate: enrollment.endDate,
+        selectedTrainingDays: enrollment.selectedTrainingDays,
+      }],
+    }]));
+    createComponent();
+    openAssignment();
+    fixture.componentInstance.beginSwap(enrollment);
+    fixture.detectChanges();
+    selectPlan(replacementPlan.id);
+    setTrainingDay(0);
+    setTrainingDay(3);
+    saveButton().click();
+    fixture.detectChanges();
+
+    expect(planEnrollmentClient.swapPlanEnrollment).toHaveBeenCalledWith(enrollment.enrollmentId, {
+      workoutPlanId: replacementPlan.id,
+      selectedTrainingDays: [1, 4],
+      startDate: today(),
+    });
+    expect(fixture.componentInstance.students()[0].activeEnrollments[0].planId).toBe(replacementPlan.id);
   });
 
   it('retries the roster after a load error', () => {

@@ -48,6 +48,11 @@ public static class DependencyInjection
 
         // Plan Enrollment Commands
         services.AddScoped<ICommandHandler<EnrollStudentToPlanCommand, PlanEnrollmentDto>, EnrollStudentToPlanCommandHandler>();
+        services.AddScoped<ICommandHandler<PausePlanEnrollmentCommand, PlanEnrollmentLifecycleDto>, PausePlanEnrollmentCommandHandler>();
+        services.AddScoped<ICommandHandler<ResumePlanEnrollmentCommand, PlanEnrollmentLifecycleDto>, ResumePlanEnrollmentCommandHandler>();
+        services.AddScoped<ICommandHandler<CompletePlanEnrollmentCommand, PlanEnrollmentLifecycleDto>, CompletePlanEnrollmentCommandHandler>();
+        services.AddScoped<ICommandHandler<ArchivePlanEnrollmentCommand, PlanEnrollmentLifecycleDto>, ArchivePlanEnrollmentCommandHandler>();
+        services.AddScoped<ICommandHandler<SwapPlanEnrollmentCommand, PlanEnrollmentDto>, SwapPlanEnrollmentCommandHandler>();
 
         // Plan Enrollment Queries
         services.AddScoped<IQueryHandler<GetStudentPlansQuery, List<StudentPlanDto>>, GetStudentPlansQueryHandler>();
@@ -60,6 +65,7 @@ public static class DependencyInjection
 
         // Workout Logging Queries
         services.AddScoped<IQueryHandler<GetStudentScheduleQuery, StudentScheduleDto>, GetStudentScheduleQueryHandler>();
+        services.AddScoped<IQueryHandler<GetStudentWeekScheduleQuery, StudentWeekScheduleDto>, GetStudentWeekScheduleQueryHandler>();
         services.AddScoped<IQueryHandler<GetWorkoutExecutionQuery, WorkoutExecutionDto?>, GetWorkoutExecutionQueryHandler>();
         services.AddScoped<IQueryHandler<GetWorkoutHistoryQuery, List<WorkoutHistoryEntryDto>>, GetWorkoutHistoryQueryHandler>();
         services.AddScoped<IQueryHandler<GetStudentProgressQuery, StudentProgressDto>, GetStudentProgressQueryHandler>();

@@ -24,6 +24,11 @@ public static class StudentEndpoints
             .WithName("GetMySchedule")
             .Produces<StudentScheduleDto>();
 
+        group.MapGet("/my/schedule/week", GetMyWeekSchedule)
+            .WithName("GetMyWeekSchedule")
+            .Produces<StudentWeekScheduleDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
         group.MapGet("/my/workout-history", GetMyWorkoutHistory)
             .WithName("GetMyWorkoutHistory")
             .Produces<List<WorkoutHistoryEntryDto>>();
@@ -90,6 +95,32 @@ public static class StudentEndpoints
             new GetStudentScheduleQuery(studentId, date),
             http.RequestAborted);
         return Results.Ok(result);
+    }
+
+    private static async Task<IResult> GetMyWeekSchedule(
+        DateOnly startDate,
+        DateOnly endDate,
+        HttpContext http,
+        IQueryHandler<GetStudentWeekScheduleQuery, StudentWeekScheduleDto> handler)
+    {
+        if (!TryGetStudentId(http, out var studentId))
+            return UnauthorizedProblem(http);
+
+        try
+        {
+            var result = await handler.ExecuteAsync(
+                new GetStudentWeekScheduleQuery(studentId, startDate, endDate),
+                http.RequestAborted);
+            return Results.Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return Results.Problem(
+                title: "Invalid schedule range",
+                detail: ex.Message,
+                instance: http.Request.Path,
+                statusCode: StatusCodes.Status400BadRequest);
+        }
     }
 
     private static async Task<IResult> GetMyWorkoutHistory(

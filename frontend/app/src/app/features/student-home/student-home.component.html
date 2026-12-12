@@ -85,6 +85,78 @@
       </ol>
     }
 
+    @if (!isLoading() && !error()) {
+      <section class="student-home__calendar" aria-labelledby="calendar-heading">
+        <div class="student-home__calendar-heading">
+          <div>
+            <p class="student-home__eyebrow">Your week</p>
+            <h2 id="calendar-heading">{{ weekRange() }}</h2>
+          </div>
+          <div class="student-home__calendar-controls" aria-label="Week navigation">
+            <button
+              type="button"
+              class="student-home__icon-button"
+              aria-label="Previous week"
+              (click)="previousWeek()"
+            >&larr;</button>
+            <button type="button" class="student-home__today-button" (click)="showToday()">
+              Today
+            </button>
+            <button
+              type="button"
+              class="student-home__icon-button"
+              aria-label="Next week"
+              (click)="nextWeek()"
+            >&rarr;</button>
+          </div>
+        </div>
+
+        @if (isWeekLoading()) {
+          <p class="student-home__calendar-state" role="status">Loading this week...</p>
+        } @else if (weekError()) {
+          <div class="student-home__calendar-state student-home__calendar-state--error" role="alert">
+            <p>{{ weekError() }}</p>
+            <button type="button" class="student-home__secondary" (click)="loadWeek()">
+              Try again
+            </button>
+          </div>
+        } @else {
+          <div class="student-home__week" role="list" aria-label="Scheduled workouts for {{ weekRange() }}">
+            @for (day of calendarDays(); track day.date) {
+              <section class="student-home__day" [class.student-home__day--today]="isToday(day.date)" role="listitem">
+                <div class="student-home__day-heading">
+                  <span>{{ formatDayName(day.date) }}</span>
+                  <strong>{{ formatDayNumber(day.date) }}</strong>
+                </div>
+                @if (day.workouts.length === 0) {
+                  <p class="student-home__rest-day">Rest</p>
+                } @else {
+                  <div class="student-home__day-workouts">
+                    @for (workout of day.workouts; track workout.planEnrollmentId + ':' + workout.workoutId) {
+                      <button
+                        type="button"
+                        class="student-home__calendar-workout"
+                        [class.student-home__calendar-workout--completed]="workout.status === 'Completed'"
+                        [class.student-home__calendar-workout--missed]="workout.status === 'Missed'"
+                        [attr.aria-label]="workout.workoutName + ', ' + workoutStatus(workout.status) + ', ' + formatScheduleDate(day.date)"
+                        (click)="openCalendarWorkout(workout)"
+                      >
+                        <span>{{ workout.workoutName }}</span>
+                        <small>{{ workoutStatus(workout.status) }}</small>
+                      </button>
+                    }
+                  </div>
+                }
+              </section>
+            }
+          </div>
+          @if (weekSchedule()?.days?.every(day => day.workouts.length === 0)) {
+            <p class="student-home__calendar-empty">No workouts scheduled this week.</p>
+          }
+        }
+      </section>
+    }
+
     @if (!isLoading() && !error() && plans().length > 0) {
       <section class="student-home__plans" aria-labelledby="plans-heading">
         <div class="student-home__list-heading">

@@ -16,6 +16,7 @@ import {
   StudentClient,
   StudentPlanDto,
   StudentScheduleDto,
+  StudentWeekScheduleDto,
 } from '../../core/api/api';
 import { AuthService } from '../../core/services/auth.service';
 import { ErrorService } from '../../core/services/error.service';
@@ -25,7 +26,6 @@ import { ErrorService } from '../../core/services/error.service';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './student-home.component.html',
-  styleUrl: './student-home.component.scss',
 })
 export class StudentHomeComponent implements OnInit {
   private readonly auth = inject(AuthService);
@@ -38,12 +38,27 @@ export class StudentHomeComponent implements OnInit {
   readonly firstName = computed(() => this.user()?.name.trim().split(/\s+/)[0] ?? '');
   readonly plans = signal<StudentPlanDto[]>([]);
   readonly schedule = signal<StudentScheduleDto | null>(null);
+  readonly weekSchedule = signal<StudentWeekScheduleDto | null>(null);
+  readonly weekStart = signal(this.mondayOf(new Date()));
+  readonly calendarDays = computed(() =>
+    Array.from({ length: 7 }, (_, index) => {
+      const date = this.formatLocalDate(this.addDays(this.weekStart(), index));
+      return this.weekSchedule()?.days.find(day => day.date === date) ?? { date, workouts: [] };
+    }),
+  );
   readonly scheduledWorkouts = computed(() => this.schedule()?.workouts ?? []);
   readonly scheduleHeading = computed(() =>
     this.schedule()?.hasWorkoutToday ? 'Today' : 'Next workout',
   );
+  readonly weekRange = computed(() => {
+    const start = this.formatCalendarDate(this.formatLocalDate(this.weekStart()), false);
+    const end = this.formatCalendarDate(this.formatLocalDate(this.addDays(this.weekStart(), 6)), true);
+    return `${start} - ${end}`;
+  });
   readonly isLoading = signal(false);
   readonly error = signal<string | null>(null);
+  readonly isWeekLoading = signal(false);
+  readonly weekError = signal<string | null>(null);
   readonly isLoggingOut = signal(false);
   readonly logoutError = signal<string | null>(null);
 
@@ -65,6 +80,7 @@ export class StudentHomeComponent implements OnInit {
           this.plans.set(plans);
           this.schedule.set(schedule);
           this.isLoading.set(false);
+          this.loadWeek();
         },
         error: error => {
           this.isLoading.set(false);
@@ -72,6 +88,43 @@ export class StudentHomeComponent implements OnInit {
           this.error.set(`Unable to load your schedule. ${detail}`);
         },
       });
+  }
+
+  loadWeek(): void {
+    this.isWeekLoading.set(true);
+    this.weekError.set(null);
+    this.studentClient.getMyWeekSchedule(
+      this.formatLocalDate(this.weekStart()),
+      this.formatLocalDate(this.addDays(this.weekStart(), 6)),
+    )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: schedule => {
+          this.weekSchedule.set(schedule);
+          this.isWeekLoading.set(false);
+        },
+        error: error => {
+          this.weekSchedule.set(null);
+          this.isWeekLoading.set(false);
+          const detail = this.errorService.extractMessage(error as HttpErrorResponse);
+          this.weekError.set(`Unable to load this week. ${detail}`);
+        },
+      });
+  }
+
+  previousWeek(): void {
+    this.weekStart.update(date => this.addDays(date, -7));
+    this.loadWeek();
+  }
+
+  showToday(): void {
+    this.weekStart.set(this.mondayOf(new Date()));
+    this.loadWeek();
+  }
+
+  nextWeek(): void {
+    this.weekStart.update(date => this.addDays(date, 7));
+    this.loadWeek();
   }
 
   canResume(workout: ScheduledWorkoutDto): boolean {
@@ -89,8 +142,26 @@ export class StudentHomeComponent implements OnInit {
     );
   }
 
+  async openCalendarWorkout(workout: ScheduledWorkoutDto): Promise<void> {
+    if (workout.status) {
+      await this.router.navigate(['/student/history'], {
+        queryParams: { scheduledDate: workout.scheduledDate },
+      });
+      return;
+    }
+    await this.startWorkout(workout);
+  }
+
   async showHistory(): Promise<void> {
     await this.router.navigateByUrl('/student/history');
+  }
+
+  workoutStatus(status: string | null): string {
+    return status ?? 'Upcoming';
+  }
+
+  isToday(date: string): boolean {
+    return date === this.localDate();
   }
 
   trainingDays(plan: StudentPlanDto): string {
@@ -105,6 +176,26 @@ export class StudentHomeComponent implements OnInit {
       month: 'short',
       day: 'numeric',
     }).format(date);
+  }
+
+  formatDayName(value: string): string {
+    return new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(
+      new Date(`${value}T12:00:00`),
+    );
+  }
+
+  formatDayNumber(value: string): string {
+    return new Intl.DateTimeFormat(undefined, { day: 'numeric' }).format(
+      new Date(`${value}T12:00:00`),
+    );
+  }
+
+  formatCalendarDate(value: string, includeYear: boolean): string {
+    return new Intl.DateTimeFormat(undefined, {
+      month: 'short',
+      day: 'numeric',
+      ...(includeYear ? { year: 'numeric' } : {}),
+    }).format(new Date(`${value}T12:00:00`));
   }
 
   async logout(): Promise<void> {
@@ -123,7 +214,23 @@ export class StudentHomeComponent implements OnInit {
   }
 
   private localDate(): string {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    return this.formatLocalDate(new Date());
+  }
+
+  private mondayOf(date: Date): Date {
+    const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
+    const daysFromMonday = (monday.getDay() + 6) % 7;
+    monday.setDate(monday.getDate() - daysFromMonday);
+    return monday;
+  }
+
+  private addDays(date: Date, days: number): Date {
+    const result = new Date(date);
+    result.setDate(result.getDate() + days);
+    return result;
+  }
+
+  private formatLocalDate(date: Date): string {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   }
 }

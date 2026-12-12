@@ -62,6 +62,7 @@ All colors, typography, spacing, and layout are defined as **CSS custom properti
 - Full admin access to the backend CMS-style interface.
 - Can create, edit, publish, and archive workout plans and individual workouts.
 - Can assign published plans to students, including the start date and the exact number of training days required by each plan.
+- Can pause, resume, complete, or archive an enrollment and can swap a student to a different published plan. Terminal and replaced enrollments remain historical records.
 - Assigning the same plan to a student with an active enrollment revises it in place only when it has no workout history. Once logs exist, the active enrollment is archived and a replacement is created from the new effective date so prior occurrences retain their original schedule meaning.
 - Defines the **questionnaire matching rules** that determine which plan and phase a student receives. This remains planned; coach assignment is currently manual.
 - Can upload movement demonstration videos via a dedicated **video upload page** in the admin.
@@ -127,6 +128,8 @@ A structured, multi-week program created by the coach. Each plan is a **distinct
 - Specifies a **training frequency** (days per week — 2 through 5) so the schedule matches the student's availability.
 - When the coach assigns a plan, they select the **start date and specific training days** (e.g. Mon / Wed / Fri). The count must exactly match the plan frequency, and those days drive the operational student schedule.
 - Updating an active assignment to the same plan revises an untouched enrollment in place. If the enrollment already has workout logs, changing its schedule archives the old enrollment and creates a replacement effective today or later, preserving history under the original schedule.
+- Coaches can pause and resume an unexpired enrollment, or complete/archive an active or paused enrollment. Swapping plans archives the source enrollment and creates a new plan enrollment while retaining the source history.
+- Only active enrollments produce Today, next, or weekly scheduled occurrences. Paused, completed, and archived enrollments remain queryable as history and do not contribute active schedule occurrences.
 - Archiving an enrollment preserves it as history. Assigning that same plan again creates a new active enrollment rather than reopening the archived record.
 - Student self-service day changes are planned. When delivered, changes must preserve the plan's required frequency; changing frequency requires a different plan.
 - Contains an ordered list of **Workouts** mapped to day slots within the week.
@@ -217,8 +220,8 @@ The coach has a public-facing profile page visible to all students inside the ap
 
 The student's home screen has three sections, with **Today's Workout as the primary focus**:
 
-1. **Today's Workout** (hero section) — the scheduled workout(s) for today based on the start date and training days selected by the coach at assignment. **If multiple enrolled plans have a workout on the same day, all are shown.** One-tap to start each. If nothing is scheduled today, shows the next upcoming workout.
-2. **Weekly Calendar** — a compact week view showing the assigned training days, which are complete, and which were missed. Student editing of those days is planned.
+1. **Today's Workout** (hero section) — the scheduled workout(s) for today based on the start date and training days selected by the coach at assignment. **If multiple active plans have a workout on the same day, all are shown.** One-tap to start each. If nothing is scheduled today, shows the next upcoming workout.
+2. **Weekly Calendar** — an operational Monday-to-Sunday view with Previous, Today, and Next navigation. It shows every scheduled occurrence from active plans and labels each as upcoming, completed, or missed. Completed/missed occurrences open history; student editing of training days is planned.
 3. **My Plans** — a list of all plans the student is currently enrolled in, with progress indicators.
 
 **Timezone**: Scheduling uses the student's device-local calendar date sent explicitly to the API. Scheduled workout occurrences are stored as `DateOnly` values with no timezone conversion; timestamps for when a log is saved remain UTC.
@@ -246,14 +249,14 @@ The student's home screen has three sections, with **Today's Workout as the prim
 | Self-registration | Students create their own accounts; registration always assigns the Student role | Complete basic flow; onboarding handoff pending |
 | Onboarding questionnaire | Fixed-option questions; answers drive automated plan matching | Planned |
 | Questionnaire matching rules | Coach defines explicit rules in admin; first match wins | Planned |
-| Coach-managed student plan assignment | Coach assigns published plans, start dates, and required training days from the student roster; untouched assignments revise in place and logged assignments archive-and-replace | Operational; coach archive/swap UI and questionnaire-driven assignment pending |
+| Coach-managed student plan assignment | Coach assigns published plans, start dates, and required training days; can revise, pause, resume, complete, archive, and swap enrollments while preserving history | Operational; questionnaire-driven assignment and student self-selection remain pending |
 | Plan completion & auto-renewal | 2-week warning prompt; auto-renews if student takes no action; changeable at any time | Planned |
 | Student day self-selection | Student picks or changes specific training days; coach-managed assignment currently controls these values | Planned |
 | Movement library | Coach-managed reusable movements with Azure Blob-hosted demo videos | Planned |
 | Video upload (coach) | Dedicated upload page in admin; stores to Azure Blob Storage | Planned |
 | Coach admin — content management | List/create/publish eligible plans and list/create movements | Partial — workout authoring, editing, media, and matching rules pending |
 | Coach admin — student log view | View individual student workout logs, feedback, missed workouts | Planned |
-| Student — home screen | Today's workout (hero) + weekly calendar + my plans | Partial — deterministic multi-plan today/next scheduling, occurrence status, Resume, and workout history operational; weekly calendar pending |
+| Student — home screen | Today's workout (hero) + Monday-based 7-day calendar + my plans | Operational — deterministic multi-plan Today/next scheduling, Previous/Today/Next calendar navigation, occurrence status, Resume, history, and active-only schedule generation |
 | Student — multi-plan enrollment | Students enrolled in multiple plans simultaneously | Operational for coach-managed assignments; students can have multiple active plans, but cannot assign or self-select enrollment days |
 | Student — workout execution | Step through workout, watch captioned videos, log sets/reps/weight, adjust sets | Partial — authenticated nested execution, set logging, idempotent completion, missed logging, previous performance, and optional feedback operational; rich player/captions/background audio pending |
 | Workout notes | Students attach private notes to completed workout log entries | Operational in the workout execution flow |

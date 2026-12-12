@@ -12,9 +12,12 @@ import {
   Coach_DashboardClient,
   EnrollStudentToPlanCommand,
   PlanEnrollmentClient,
+  PlanEnrollmentLifecycleDto,
   StudentActiveEnrollmentDto,
+  StudentPlanEnrollmentDto,
   StudentRosterItemDto,
   StudentsClient,
+  SwapPlanEnrollmentRequest,
   WorkoutPlanItemDto,
 } from '../../../../core/api/api';
 import { ErrorService } from '../../../../core/services/error.service';
@@ -46,6 +49,17 @@ export class StudentsComponent implements OnInit {
   readonly isSaving = signal(false);
   readonly saveError = signal<string | null>(null);
   readonly successMessage = signal<string | null>(null);
+  readonly studentEnrollments = signal<StudentPlanEnrollmentDto[]>([]);
+  readonly areEnrollmentsLoading = signal(false);
+  readonly enrollmentsError = signal<string | null>(null);
+  readonly lifecycleEnrollmentId = signal<string | null>(null);
+  readonly lifecycleError = signal<string | null>(null);
+  readonly lifecycleConfirmation = signal<{
+    enrollment: StudentPlanEnrollmentDto;
+    action: 'complete' | 'archive';
+  } | null>(null);
+  readonly assignmentMode = signal<'assign' | 'swap'>('assign');
+  readonly swapSourceEnrollment = signal<StudentPlanEnrollmentDto | null>(null);
   readonly today = this.todayString();
   readonly weekdays = [
     { value: 1, short: 'Mon', name: 'Monday' },
@@ -64,17 +78,22 @@ export class StudentsComponent implements OnInit {
     this.assignmentStudent()
       ?.activeEnrollments.find(enrollment => enrollment.planId === this.selectedPlanId()) ?? null,
   );
-  readonly assignmentActionLabel = computed(() =>
-    this.activeEnrollment() ? 'Update assignment' : 'Assign plan',
-  );
+  readonly assignmentActionLabel = computed(() => {
+    if (this.assignmentMode() === 'swap') return 'Swap plan';
+    return this.activeEnrollment() ? 'Update assignment' : 'Assign plan';
+  });
   readonly canSaveAssignment = computed(() => {
     const plan = this.selectedPlan();
     const selectedDays = this.selectedTrainingDays();
+    const isValidSwap = this.assignmentMode() !== 'swap'
+      || (this.swapSourceEnrollment() !== null
+        && plan?.id !== this.swapSourceEnrollment()?.planId);
     return !!plan
       && this.assignmentStudentId() !== null
       && this.startDate() >= this.today
       && selectedDays.length === plan.trainingFrequencyDaysPerWeek
       && new Set(selectedDays).size === plan.trainingFrequencyDaysPerWeek
+      && isValidSwap
       && !this.isSaving();
   });
 
@@ -124,16 +143,56 @@ export class StudentsComponent implements OnInit {
     }
 
     this.assignmentStudentId.set(student.id);
-    this.selectedPlanId.set('');
-    this.startDate.set(this.today);
-    this.selectedTrainingDays.set([]);
-    this.saveError.set(null);
+    this.resetAssignmentForm();
+    this.studentEnrollments.set([]);
+    this.enrollmentsError.set(null);
+    this.lifecycleError.set(null);
     this.successMessage.set(null);
+    this.loadStudentEnrollments(student.id);
   }
 
   closeAssignment(): void {
     if (this.isSaving()) return;
     this.assignmentStudentId.set(null);
+    this.studentEnrollments.set([]);
+    this.saveError.set(null);
+    this.lifecycleError.set(null);
+    this.lifecycleConfirmation.set(null);
+    this.resetAssignmentForm();
+  }
+
+  loadStudentEnrollments(studentId: string): void {
+    this.areEnrollmentsLoading.set(true);
+    this.enrollmentsError.set(null);
+    this.planEnrollmentClient.getStudentPlanEnrollments(studentId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: enrollments => {
+          this.studentEnrollments.set(enrollments);
+          this.areEnrollmentsLoading.set(false);
+        },
+        error: error => {
+          this.enrollmentsError.set(this.errorService.extractMessage(error));
+          this.areEnrollmentsLoading.set(false);
+        },
+      });
+  }
+
+  beginAssignment(): void {
+    this.assignmentMode.set('assign');
+    this.swapSourceEnrollment.set(null);
+    this.selectedPlanId.set('');
+    this.startDate.set(this.today);
+    this.selectedTrainingDays.set([]);
+    this.saveError.set(null);
+  }
+
+  beginSwap(enrollment: StudentPlanEnrollmentDto): void {
+    this.assignmentMode.set('swap');
+    this.swapSourceEnrollment.set(enrollment);
+    this.selectedPlanId.set('');
+    this.startDate.set(this.today);
+    this.selectedTrainingDays.set([]);
     this.saveError.set(null);
   }
 
@@ -142,8 +201,9 @@ export class StudentsComponent implements OnInit {
     this.selectedPlanId.set(planId);
     this.saveError.set(null);
 
-    const enrollment = this.assignmentStudent()
-      ?.activeEnrollments.find(item => item.planId === planId);
+    const enrollment = this.assignmentMode() === 'assign'
+      ? this.assignmentStudent()?.activeEnrollments.find(item => item.planId === planId)
+      : null;
     if (enrollment) {
       const existingStartDate = enrollment.startDate.slice(0, 10);
       this.startDate.set(existingStartDate < this.today ? this.today : existingStartDate);
@@ -184,10 +244,20 @@ export class StudentsComponent implements OnInit {
 
     this.isSaving.set(true);
     this.saveError.set(null);
-    this.planEnrollmentClient.enrollStudentToPlan(command)
+    const swapSource = this.swapSourceEnrollment();
+    const request = this.assignmentMode() === 'swap' && swapSource
+      ? this.planEnrollmentClient.swapPlanEnrollment(swapSource.enrollmentId, {
+          workoutPlanId: command.workoutPlanId,
+          selectedTrainingDays: command.selectedTrainingDays,
+          startDate: this.today,
+        } satisfies SwapPlanEnrollmentRequest)
+      : this.planEnrollmentClient.enrollStudentToPlan(command);
+
+    request
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: enrollment => {
+          const replacedPlanId = this.assignmentMode() === 'swap' ? swapSource?.planId : null;
           this.students.update(students => students.map(item => {
             if (item.id !== student.id) return item;
 
@@ -200,7 +270,9 @@ export class StudentsComponent implements OnInit {
               selectedTrainingDays: [...enrollment.selectedTrainingDays],
             };
             const activeEnrollments = [
-              ...item.activeEnrollments.filter(existing => existing.planId !== enrollment.planId),
+              ...item.activeEnrollments.filter(existing =>
+                existing.planId !== enrollment.planId && existing.planId !== replacedPlanId,
+              ),
               activeEnrollment,
             ];
 
@@ -213,14 +285,79 @@ export class StudentsComponent implements OnInit {
           this.isSaving.set(false);
           this.assignmentStudentId.set(null);
           this.successMessage.set(
-            `${plan.name} ${isUpdate ? 'updated' : 'assigned'} for ${student.firstName} ${student.lastName}.`,
+            `${plan.name} ${this.assignmentMode() === 'swap' ? 'swapped' : isUpdate ? 'updated' : 'assigned'} for ${student.firstName} ${student.lastName}.`,
           );
+          this.resetAssignmentForm();
         },
         error: error => {
           this.saveError.set(this.errorService.extractMessage(error));
           this.isSaving.set(false);
         },
       });
+  }
+
+  requestLifecycleAction(
+    enrollment: StudentPlanEnrollmentDto,
+    action: 'pause' | 'resume' | 'complete' | 'archive',
+  ): void {
+    if (action === 'complete' || action === 'archive') {
+      this.lifecycleConfirmation.set({ enrollment, action });
+      this.lifecycleError.set(null);
+      return;
+    }
+    this.performLifecycleAction(enrollment, action);
+  }
+
+  cancelLifecycleConfirmation(): void {
+    this.lifecycleConfirmation.set(null);
+  }
+
+  confirmLifecycleAction(): void {
+    const confirmation = this.lifecycleConfirmation();
+    if (!confirmation) return;
+    this.performLifecycleAction(confirmation.enrollment, confirmation.action);
+  }
+
+  performLifecycleAction(
+    enrollment: StudentPlanEnrollmentDto,
+    action: 'pause' | 'resume' | 'complete' | 'archive',
+  ): void {
+    const previousEnrollments = this.studentEnrollments();
+    const previousStudents = this.students();
+    const optimisticStatus = {
+      pause: 'Paused',
+      resume: 'Active',
+      complete: 'Completed',
+      archive: 'Archived',
+    }[action];
+
+    this.lifecycleEnrollmentId.set(enrollment.enrollmentId);
+    this.lifecycleError.set(null);
+    this.applyLifecycleLocally(enrollment, optimisticStatus);
+
+    const request = action === 'pause'
+      ? this.planEnrollmentClient.pausePlanEnrollment(enrollment.enrollmentId)
+      : action === 'resume'
+        ? this.planEnrollmentClient.resumePlanEnrollment(enrollment.enrollmentId)
+        : action === 'complete'
+          ? this.planEnrollmentClient.completePlanEnrollment(enrollment.enrollmentId)
+          : this.planEnrollmentClient.archivePlanEnrollment(enrollment.enrollmentId);
+
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: lifecycle => {
+        this.applyLifecycleResult(lifecycle);
+        this.lifecycleEnrollmentId.set(null);
+        this.lifecycleConfirmation.set(null);
+        this.successMessage.set(`${enrollment.planName} ${action === 'pause' ? 'paused' : action === 'resume' ? 'resumed' : action === 'complete' ? 'completed' : 'archived'}.`);
+      },
+      error: error => {
+        this.studentEnrollments.set(previousEnrollments);
+        this.students.set(previousStudents);
+        this.lifecycleEnrollmentId.set(null);
+        this.lifecycleConfirmation.set(null);
+        this.lifecycleError.set(this.errorService.extractMessage(error));
+      },
+    });
   }
 
   getTrainingDaysDisplay(days: number[]): string {
@@ -253,6 +390,50 @@ export class StudentsComponent implements OnInit {
 
   private assignmentStudent(): StudentRosterItemDto | null {
     return this.students().find(student => student.id === this.assignmentStudentId()) ?? null;
+  }
+
+  private resetAssignmentForm(): void {
+    this.assignmentMode.set('assign');
+    this.swapSourceEnrollment.set(null);
+    this.selectedPlanId.set('');
+    this.startDate.set(this.today);
+    this.selectedTrainingDays.set([]);
+    this.saveError.set(null);
+  }
+
+  private applyLifecycleLocally(enrollment: StudentPlanEnrollmentDto, status: string): void {
+    this.studentEnrollments.update(enrollments => enrollments.map(item =>
+      item.enrollmentId === enrollment.enrollmentId ? { ...item, status } : item,
+    ));
+    this.students.update(students => students.map(student => {
+      if (student.id !== this.assignmentStudentId()) return student;
+      const activeEnrollments = student.activeEnrollments.filter(
+        item => item.enrollmentId !== enrollment.enrollmentId,
+      );
+      if (status === 'Active') {
+        activeEnrollments.push({
+          enrollmentId: enrollment.enrollmentId,
+          planId: enrollment.planId,
+          planName: enrollment.planName,
+          startDate: enrollment.startDate,
+          endDate: enrollment.endDate,
+          selectedTrainingDays: [...enrollment.selectedTrainingDays],
+        });
+      }
+      return {
+        ...student,
+        activeEnrollments,
+        activePlanCount: activeEnrollments.length,
+      };
+    }));
+  }
+
+  private applyLifecycleResult(lifecycle: PlanEnrollmentLifecycleDto): void {
+    this.studentEnrollments.update(enrollments => enrollments.map(enrollment =>
+      enrollment.enrollmentId === lifecycle.id
+        ? { ...enrollment, status: lifecycle.status }
+        : enrollment,
+    ));
   }
 
   private todayString(): string {

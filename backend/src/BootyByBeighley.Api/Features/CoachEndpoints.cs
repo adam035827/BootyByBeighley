@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using BootyByBeighley.Application.Common.Exceptions;
 using BootyByBeighley.Application.Common.Interfaces;
 using BootyByBeighley.Application.Features.Movements.Commands;
@@ -199,6 +200,42 @@ public static class CoachEndpoints
         group.MapGet("/students/{studentId:guid}", GetStudentPlanEnrollments)
             .WithName("GetStudentPlanEnrollments")
             .Produces<List<StudentPlanEnrollmentDto>>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPost("/{id:guid}/pause", PausePlanEnrollment)
+            .WithName("PausePlanEnrollment")
+            .Produces<PlanEnrollmentLifecycleDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPost("/{id:guid}/resume", ResumePlanEnrollment)
+            .WithName("ResumePlanEnrollment")
+            .Produces<PlanEnrollmentLifecycleDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPost("/{id:guid}/complete", CompletePlanEnrollment)
+            .WithName("CompletePlanEnrollment")
+            .Produces<PlanEnrollmentLifecycleDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPost("/{id:guid}/archive", ArchivePlanEnrollment)
+            .WithName("ArchivePlanEnrollment")
+            .Produces<PlanEnrollmentLifecycleDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPut("/{id:guid}/swap", SwapPlanEnrollment)
+            .WithName("SwapPlanEnrollment")
+            .WithParameterValidation()
+            .Produces<PlanEnrollmentDto>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
@@ -513,12 +550,144 @@ public static class CoachEndpoints
         }
     }
 
+    private static async Task<IResult> PausePlanEnrollment(
+        Guid id,
+        ICommandHandler<PausePlanEnrollmentCommand, PlanEnrollmentLifecycleDto> handler,
+        HttpContext http)
+    {
+        try
+        {
+            var result = await handler.ExecuteAsync(
+                new PausePlanEnrollmentCommand(id), http.RequestAborted);
+            return Results.Ok(result);
+        }
+        catch (Exception ex) when (ex is ArgumentException or KeyNotFoundException or InvalidOperationException)
+        {
+            return EnrollmentLifecycleProblem(ex, http.Request.Path);
+        }
+    }
+
+    private static async Task<IResult> ResumePlanEnrollment(
+        Guid id,
+        ICommandHandler<ResumePlanEnrollmentCommand, PlanEnrollmentLifecycleDto> handler,
+        HttpContext http)
+    {
+        try
+        {
+            var result = await handler.ExecuteAsync(
+                new ResumePlanEnrollmentCommand(id), http.RequestAborted);
+            return Results.Ok(result);
+        }
+        catch (Exception ex) when (ex is ArgumentException or KeyNotFoundException or InvalidOperationException)
+        {
+            return EnrollmentLifecycleProblem(ex, http.Request.Path);
+        }
+    }
+
+    private static async Task<IResult> CompletePlanEnrollment(
+        Guid id,
+        ICommandHandler<CompletePlanEnrollmentCommand, PlanEnrollmentLifecycleDto> handler,
+        HttpContext http)
+    {
+        try
+        {
+            var result = await handler.ExecuteAsync(
+                new CompletePlanEnrollmentCommand(id), http.RequestAborted);
+            return Results.Ok(result);
+        }
+        catch (Exception ex) when (ex is ArgumentException or KeyNotFoundException or InvalidOperationException)
+        {
+            return EnrollmentLifecycleProblem(ex, http.Request.Path);
+        }
+    }
+
+    private static async Task<IResult> ArchivePlanEnrollment(
+        Guid id,
+        ICommandHandler<ArchivePlanEnrollmentCommand, PlanEnrollmentLifecycleDto> handler,
+        HttpContext http)
+    {
+        try
+        {
+            var result = await handler.ExecuteAsync(
+                new ArchivePlanEnrollmentCommand(id), http.RequestAborted);
+            return Results.Ok(result);
+        }
+        catch (Exception ex) when (ex is ArgumentException or KeyNotFoundException or InvalidOperationException)
+        {
+            return EnrollmentLifecycleProblem(ex, http.Request.Path);
+        }
+    }
+
+    private static async Task<IResult> SwapPlanEnrollment(
+        Guid id,
+        SwapPlanEnrollmentRequest request,
+        ICommandHandler<SwapPlanEnrollmentCommand, PlanEnrollmentDto> handler,
+        HttpContext http)
+    {
+        try
+        {
+            var result = await handler.ExecuteAsync(
+                new SwapPlanEnrollmentCommand(
+                    id,
+                    request.WorkoutPlanId,
+                    request.SelectedTrainingDays,
+                    request.StartDate),
+                http.RequestAborted);
+            return Results.Ok(result);
+        }
+        catch (Exception ex) when (ex is ArgumentException or KeyNotFoundException or InvalidOperationException)
+        {
+            return EnrollmentLifecycleProblem(ex, http.Request.Path);
+        }
+    }
+
+    private static IResult EnrollmentLifecycleProblem(Exception exception, PathString instance)
+    {
+        var statusCode = exception switch
+        {
+            ArgumentException => StatusCodes.Status400BadRequest,
+            KeyNotFoundException => StatusCodes.Status404NotFound,
+            PlanEnrollmentConflictException => StatusCodes.Status409Conflict,
+            InvalidOperationException => StatusCodes.Status409Conflict,
+            _ => throw exception
+        };
+
+        return Results.Problem(
+            detail: exception.Message,
+            instance: instance,
+            statusCode: statusCode,
+            title: statusCode switch
+            {
+                StatusCodes.Status400BadRequest => "Invalid enrollment request",
+                StatusCodes.Status404NotFound => "Enrollment resource not found",
+                _ => "Enrollment conflict"
+            });
+    }
+
     private static IResult EnrollmentProblem(Exception exception, int statusCode, string title)
     {
         return Results.Problem(
             detail: exception.Message,
             statusCode: statusCode,
             title: title);
+    }
+}
+
+public sealed record SwapPlanEnrollmentRequest(
+    Guid WorkoutPlanId,
+    [Required, MinLength(1)] List<DayOfWeek> SelectedTrainingDays,
+    DateOnly StartDate) : IValidatableObject
+{
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (WorkoutPlanId == Guid.Empty)
+            yield return new ValidationResult("A workout plan id is required.", [nameof(WorkoutPlanId)]);
+        if (SelectedTrainingDays?.Any(day => !Enum.IsDefined(day)) == true)
+            yield return new ValidationResult("Only valid weekdays may be selected.", [nameof(SelectedTrainingDays)]);
+        if (SelectedTrainingDays is not null && SelectedTrainingDays.Distinct().Count() != SelectedTrainingDays.Count)
+            yield return new ValidationResult("Selected training days must be distinct.", [nameof(SelectedTrainingDays)]);
+        if (StartDate == default)
+            yield return new ValidationResult("A start date is required.", [nameof(StartDate)]);
     }
 }
 
