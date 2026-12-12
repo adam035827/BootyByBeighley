@@ -53,24 +53,28 @@ For the full product definition and all planned features see `docs/APP.md`.
 
 ---
 
-### Workout Logging & Student Performance
-- **Status**: ✅ Complete
-- **Layer**: backend (Domain + Application + Infrastructure + API)
-- **Pattern**: Domain-driven design with repository pattern
-- **Description**: Students manually log workout completions with actual performance: sets performed, reps per set, weight used. Each log entry can include a personal note (private, student-only) and a feedback submission (difficulty 1–5 + optional comment visible to coach). Students can mark workouts as missed with optional reason. All log entries are retained permanently.
+### Workout Logging, Schedule & Student Performance
+- **Status**: 🟡 Partial — authenticated scheduling, execution, Resume, and history are operational; calendar and presentation gaps remain
+- **Layer**: backend (Domain + Application + Infrastructure + API) + frontend (student home, workout execution, and history)
+- **Pattern**: CQRS commands/queries, repository pattern, generated NSwag client, Signal-driven Angular components
+- **Operational**: Authenticated students see all workouts scheduled today across active published plan enrollments, or the next shared upcoming date when today is empty. The deterministic schedule starts from the enrollment date, follows the selected training days, and cycles ordered plan workouts. `ScheduledDate` is persisted on each new log and protected by a unique enrollment/date index, so recurring workouts cannot share an occurrence log. Students can start or resume date-scoped sessionStorage drafts, enter actual sets/reps/weight/duration, retain failed-save operation IDs, save private notes, mark complete/missed, and submit optional feedback. The history screen shows date, workout, plan, status, planned/logged duration, actual movement/set results, notes, missed reason, and feedback.
+- **Remaining gaps**: Weekly calendar presentation, rich video player, captions/background-audio behavior, endpoint-level authorization/integration tests, and PR celebration/history UI. Missed entries and feedback are persisted but are not represented as distinct coach activity-feed event types.
+- **Migration**: `20261212120000_AddWorkoutScheduledOccurrence` adds the nullable legacy-compatible `ScheduledDate` column and filtered uniqueness index.
 - **Key files**:
-  - `src/BootyByBeighley.Domain/WorkoutLogs/WorkoutLog.cs`
-  - `src/BootyByBeighley.Application/Features/WorkoutLogging/` (commands & queries)
-  - `src/BootyByBeighley.Infrastructure/Repositories/WorkoutLogRepository.cs`
-  - `src/BootyByBeighley.Api/Features/StudentEndpoints.cs` (logging endpoints)
+  - `backend/src/BootyByBeighley.Api/Features/StudentEndpoints.cs`
+  - `backend/src/BootyByBeighley.Application/Features/WorkoutLogging/`
+  - `backend/src/BootyByBeighley.Infrastructure/Repositories/WorkoutLogRepository.cs`
+  - `frontend/app/src/app/features/student-home/`
+  - `frontend/app/src/app/features/workout-execution/`
+  - `frontend/app/src/app/features/workout-history/`
 
 ---
 
 ### Personal Records (PRs)
-- **Status**: ✅ Complete
+- **Status**: 🟡 Partial — automatic backend detection operational; student/coach PR presentation pending
 - **Layer**: backend (Domain + Application + Infrastructure + API)
-- **Pattern**: Domain-driven design with repository pattern and automatic detection
-- **Description**: Tracks the heaviest weight ever logged for each movement per student across all time and plans. New PRs are automatically detected when a log entry saves a weight exceeding the previous best. PR data enables coach visibility and future in-app celebration screens.
+- **Pattern**: Domain-driven design with repository pattern and transactional automatic detection
+- **Description**: Completion logging tracks the heaviest weight ever logged for each canonical movement per student across all time and plans. New PRs are detected when a completion saves a weight exceeding the previous best, and the completion response identifies those changes. Student celebration/history UI and coach PR attention presentation remain pending.
 - **Key files**:
   - `src/BootyByBeighley.Domain/PersonalRecords/PersonalRecord.cs`
   - `src/BootyByBeighley.Application/Features/PersonalRecords/` (commands & queries)
@@ -288,14 +292,18 @@ For the full product definition and all planned features see `docs/APP.md`.
 ---
 
 ### Coach Admin Interface — Content Management
-- **Status**: 📋 Planned
-- **Layer**: frontend — coach-dashboard
-- **Description**: Dedicated UI for the coach to create, edit, and publish workout plans, workouts, movements, and matching rules. Includes draft/active state management.
-- **Components needed**:
-  - Plan builder (name, phases, difficulty, frequency, duration)
-  - Workout builder (add movements, set reps/sets/rest)
-  - Movement editor (name, description, video URL, captions)
-  - Matching rules editor (rule builder with AND/OR logic)
+- **Status**: � Partial slice
+- **Layer**: backend + frontend — coach-dashboard
+- **Description**: The coach can create plans and reusable movements, open a dedicated plan editor, add ordered workouts, assign movements with sets/reps/duration/distance/rest prescriptions, reorder workouts and movements, and publish a complete draft plan. Published plans become read-only.
+- **Operational**:
+  - Plan builder (name, difficulty, frequency, duration)
+  - Workout builder (ordered workouts and movement prescriptions)
+  - Movement library (name and description)
+- **Remaining**:
+  - Editing and deleting existing plans, workouts, and movements
+  - Video/caption attachment UI
+  - Matching-rule editor
+  - Drag-and-drop ordering
 
 ---
 
@@ -322,25 +330,25 @@ For the full product definition and all planned features see `docs/APP.md`.
 ---
 
 ### Student Home Screen
-- **Status**: 📋 Planned
-- **Layer**: frontend
-- **Description**: Primary student interface with three sections: (1) Today's Workout (hero), (2) Weekly Calendar (week view with completed/missed status), (3) My Plans (current enrollments with progress). Built with Signals for reactive state management.
+- **Status**: 🟡 Partial — authenticated Today/next scheduling operational; weekly calendar pending
+- **Layer**: backend + frontend
+- **Description**: The signed-in student home computes all workouts due today across active published plan enrollments from start date, selected training days, and ordered plan workouts. If nothing is due today, it displays the earliest upcoming shared training date. Completed and missed occurrences show their status, while interrupted local drafts display Resume. Active plans remain visible below the primary schedule action.
 - **Related features**: Plan completion & auto-renewal, Student day selection, Student progress tracking
 
 ---
 
 ### Student Workout Execution & Video Playback
-- **Status**: 📋 Planned
-- **Layer**: frontend
-- **Description**: Step-through UI for executing a workout. Students see each movement, can watch demonstration video (with captions, respecting background audio setting), log actual sets/reps/weight, and adjust prescribed sets on the fly.
-- **Related features**: Movement library, Background audio setting, Workout logging
+- **Status**: 🟡 Partial — authenticated execution/logging operational; rich playback pending
+- **Layer**: backend + frontend
+- **Description**: The Student-policy execution route loads an active published enrollment's nested workout, ordered movements, prescriptions, captions/URLs when available, and previous completed set performance. Students can edit per-set reps/weight/duration, save private notes, complete with idempotent operation handling, mark missed, and optionally submit coach-visible difficulty feedback. A rich video player, caption presentation, and native/background-audio behavior remain unimplemented.
+- **Related features**: Movement library, Background audio setting, Workout logging, Coach activity feed
 
 ---
 
 ### Student Progress Tracking
-- **Status**: 📋 Planned
-- **Layer**: frontend
-- **Description**: Dashboard showing full workout history, completion streaks, total workouts logged, and personal records across all plans. Visual progress indicators and filters by plan/date range.
+- **Status**: � Partial — detailed workout history operational; aggregate dashboard pending
+- **Layer**: backend + frontend
+- **Description**: Students can review chronological completed and missed workouts with plan/workout names, logged movement sets, weight/duration, private notes, missed reasons, and submitted feedback. Completion streaks, progress charts, plan/date filters, and dedicated PR history remain planned.
 
 ---
 
@@ -441,7 +449,7 @@ The obsolete Azure AD B2C dependency is no longer part of the implementation pla
 
 ---
 
-# Implementation Audit (2026-12-08)
+# Implementation Audit (2026-12-11)
 
 This audit reflects the source currently present in `backend/src/` and `frontend/app/`, not the planned product catalog above it. Status is based on whether behavior is registered, exposed or routed, and used by the running application.
 
@@ -459,28 +467,41 @@ This audit reflects the source currently present in `backend/src/` and `frontend
 | Coach dashboard navigation | ✅ | `/coach/students`, `/coach/content`, and `/coach/activity` are lazily routed through a shared coach shell |
 | Coach student roster | 🟡 | Roster API and generated-client UI are active under the Coach policy; feedback/PR attention flags are still hard-coded `false` |
 | Coach activity feed | ✅ | Routed UI provides 7/30-day filtering, refresh, states, generated-client usage, and a Coach-authorized backend query |
-| Coach content management | ⚪ | Route and visual shell exist, but plans, movements, and matching rules remain “coming soon” placeholders |
-| Workout-plan APIs | 🟡 | Create, read, publish, and coach-list behavior exists; no coach UI exposes the write workflow and protected endpoints await working authentication |
+| Coach content management | 🟡 | Plans and Movements support listing and creation; a plan editor supports ordered workouts, movement prescriptions, reordering, and complete-draft publishing; editing/deleting, video attachment, and matching rules remain pending |
+| Workout-plan APIs | ✅ | Create, nested read, publish, coach-list, add-workout, add-movement, and reorder endpoints are active behind the Coach policy and use generated frontend clients |
 | Movement APIs and video storage | 🟡 | Movement creation/listing, video upload to Blob Storage, caption storage, and signed-video-URL behavior exist; no active UI and storage requires valid Azure configuration |
-| Plan enrollment APIs | 🟡 | Enrollment and student-plan queries exist with persistence; no active frontend flow and enrollment writes are authorization-gated |
-| Student registration/profile/plans/progress APIs | 🟡 | Registration, login, current-user, and role-routed Student destination exist; onboarding and the real student feature screens remain missing |
-| Workout logging and PR detection | 📦 | Completion logging and PR detection handlers are registered, but no HTTP endpoints expose them |
-| Workout feedback | ⚪ | A handler is registered, but it is not exposed and does not attach the created feedback to the workout log before persistence |
+| Plan enrollment APIs | 🟡 | Enrollment persistence, selected-day scheduling, and Student-protected active published-plan reads are operational; coach enrollment/day-selection UI and questionnaire matching remain pending |
+| Student plans and workout execution | ✅/🟡 | `/student` computes Today/next occurrences across active plans, supports Resume and detailed history, and routes into nested execution; rich playback, weekly calendar, and PR/progress presentation remain partial |
+| Workout logging and PR detection | ✅ | Student endpoints log complete/missed outcomes, preserve set performance and private notes, use operation-ID idempotency for completion, and update PRs transactionally by canonical movement |
+| Workout feedback | 🟡 | Student endpoint persists optional 1–5 rating/comment after a completed save, with retry from the completion UI; coach attention/activity event integration remains incomplete |
 | Questionnaires and matching | 📦 | Domain entities and EF configurations exist; no commands, queries, endpoints, or UI implement questionnaire capture or rule execution |
-| Missed workouts | 📦 | Domain and persistence support exist and progress counts include missed entries; no active command or endpoint creates them |
 | Authentication and authorization | 🟡 | Self-hosted registration/login/logout/current-user flow, CSRF, throttling, database role revalidation, named policies, Angular guards, and 401/403 rerouting are active; onboarding and account recovery remain pending |
-| Frontend API integration | 🟡 | OpenAPI and NSwag generation are configured; auth, roster, and activity flows use generated clients, while generated-client adoption should continue for future features |
+| Frontend API integration | 🟡 | OpenAPI and NSwag generation are configured; auth, roster, activity, coach authoring, and the student plan/execution flows use generated clients, while adoption should continue for future features |
 | Automated coverage | 🟡 | Frontend auth/guard/interceptor/login tests and existing coach component tests are present; backend authentication handler tests exist, while endpoint-level authorization integration coverage is still pending |
 | Mobile/native distribution | ⚪ | The code and instructions target mobile-first/Capacitor use, but no Capacitor dependency or native project configuration is present |
 | Todo-item template feature | ⚪ | Domain, handlers, endpoints, and repository code exist, but routes are not mapped and the handlers/repository are not registered in active DI |
 
 ## Operational or Reachable Features
 
+### Student scheduling, execution, and history
+- **Status**: ✅ Operational authenticated slice; 🟡 broader progress product overall
+- **Behavior**: The Student-guarded home computes all workout occurrences due today from enrollment start dates, selected training days, and ordered workouts, or shows the earliest upcoming date. `/student/workouts/:planEnrollmentId/:workoutId` carries a scheduled-date occurrence, restores local set/note drafts, supports Resume, and saves completion or missed status idempotently. `/student/history` shows dated plan/workout results, actual set metrics, private notes, missed reasons, and feedback.
+- **Limits**: Weekly calendar, rich video/caption playback, background-audio control, aggregate progress charts, PR celebration/history, and coach missed/feedback event display remain pending. Endpoint-level authorization/CSRF integration tests are still missing.
+- **Coverage**: Backend scheduling/history/logging tests, Vitest component coverage, and 375px Playwright coverage across configured browsers exercise Today/next, Resume, execution, missed, and history behavior.
+- **Key files**: `frontend/app/src/app/features/student-home/`, `frontend/app/src/app/features/workout-execution/`, `frontend/app/src/app/features/workout-history/`, `backend/src/BootyByBeighley.Api/Features/StudentEndpoints.cs`, `backend/src/BootyByBeighley.Application/Features/WorkoutScheduling/`
+
 ### Coach dashboard shell and routing
 - **Status**: ✅ Operational slice
 - **Behavior**: The root route resolves the authenticated user from `/auth/me` and routes Coach users to `/coach`; the coach guard prevents Student access. The shell provides Students, Content, Activity, and sign-out actions.
-- **Limits**: Content is still a placeholder and the frontend guards are navigation aids rather than the security boundary.
+- **Limits**: Content covers plan/movement creation and workout authoring inside a plan. Editing/deleting, video upload, and matching-rule editing remain deferred. Frontend guards are navigation aids rather than the security boundary.
 - **Key files**: `frontend/app/src/app/app.routes.ts`, `frontend/app/src/app/core/guards/auth.guards.ts`, `frontend/app/src/app/features/coach-dashboard/`
+
+### Coach workout-plan authoring
+- **Status**: 🟡 Partial slice
+- **Behavior**: `/coach/content/plans/:planId` loads a nested plan, lists workouts and prescribed movements in order, creates workouts, adds library movements with prescriptions, and reorders either level. Drafts with no workouts cannot be published; published plans are read-only in the editor.
+- **Limits**: Existing content cannot yet be edited or deleted, reordering uses mobile-sized up/down controls rather than drag-and-drop, and movement video/caption authoring remains outside the flow.
+- **Coverage**: Domain and application tests cover creation, movement addition, ordering, publication validation, and nested query projection. Vitest covers editor states and commands.
+- **Key files**: `frontend/app/src/app/features/coach-dashboard/pages/plan-editor/`, `backend/src/BootyByBeighley.Api/Features/CoachEndpoints.cs`, `backend/src/BootyByBeighley.Application/Features/WorkoutPlans/`
 
 ### Student roster dashboard
 - **Status**: 🟡 Partial slice
@@ -491,7 +512,7 @@ This audit reflects the source currently present in `backend/src/` and `frontend
 ### Coach activity feed
 - **Status**: 🟡 Partial slice
 - **Behavior**: Loads recent completed workouts, supports 7-day and 30-day ranges, refresh/retry, loading, empty, and error states, and displays student, workout, set, movement, and completion-time summaries.
-- **Limits**: `GET /api/v1/coach/activity` is not currently role-protected. The query performs separate repository reads for each log's user and workout.
+- **Limits**: The endpoint requires the Coach policy. The query performs separate repository reads for each log's user and workout.
 - **Coverage**: Vitest component coverage and Playwright E2E coverage exist.
 - **Key files**: `frontend/app/src/app/features/coach-dashboard/pages/activity-feed/`, `backend/src/BootyByBeighley.Application/Features/WorkoutLogging/Queries/GetRecentActivityQuery.cs`
 
@@ -503,7 +524,7 @@ This audit reflects the source currently present in `backend/src/` and `frontend
 
 ### OpenAPI, generated API client, and error presentation
 - **Status**: 🟡 Partial slice
-- **Behavior**: Development exposes OpenAPI, NSwag generates the Angular client, and auth, roster, and activity flows use generated clients. The auth interceptor uses same-origin cookies plus CSRF; `ErrorService` converts ProblemDetails.
+- **Behavior**: Development exposes OpenAPI, NSwag generates the Angular client, and auth, roster, activity, coach authoring, student plan selection, workout execution, completion, missed logging, and feedback flows use generated clients. The CSRF interceptor uses same-origin cookies; `ErrorService` converts ProblemDetails.
 - **Limits**: Future feature clients should continue using generated clients; stale-session behavior now refreshes or clears auth on 401/403.
 - **Key files**: `backend/src/BootyByBeighley.Api/Program.cs`, `nswag.json`, `frontend/app/src/app/core/api/api.ts`, `frontend/app/src/app/core/services/error.service.ts`
 
@@ -512,44 +533,29 @@ This audit reflects the source currently present in `backend/src/` and `frontend
 ### Student registration and identity reads
 - **Status**: 🟡 Partial slice
 - **Behavior**: `POST /api/v1/auth/register` creates a Student with a hashed password, `/login` creates a cookie session, `/logout` clears it, and `/auth/me` resolves the authenticated database user. Coach access to individual student details is role-protected.
-- **Limits**: Registration, password reset/change, and account recovery do not yet have frontend flows. Production coach provisioning remains a controlled administrative operation.
+- **Limits**: Registration has a frontend flow; password reset/change and account recovery remain pending. Production coach provisioning remains a controlled administrative operation.
 
-### Student plans and progress summary
+### Student plans, schedule, and progress summary
 - **Status**: 🟡 Partial slice
-- **Behavior**: Authorized student APIs return current plan enrollments and aggregate completed-workout, missed-workout, and personal-record counts.
-- **Limits**: No student pages consume these endpoints, and authorization cannot be exercised end to end until identity configuration exists.
+- **Behavior**: The authenticated student home consumes active published plans and a Today/next schedule derived from selected training days. A dedicated history route displays completed and missed workout details; aggregate completed-workout, missed-workout, and personal-record count APIs also exist.
+- **Limits**: Weekly calendar and aggregate progress visualization remain pending, and configured environments still need endpoint-level authorization coverage.
 
 ### Workout plan lifecycle
 - **Status**: 🟡 Partial slice
 - **Behavior**: Coach-protected endpoints can create a plan, retrieve a plan with ordered workout summaries, publish a plan, and list coach-visible plans.
-- **Limits**: No UI supports plan creation, editing, workout authoring, or publishing. The public coach-list endpoint is separate from the protected plan-management group.
+- **Limits**: The coach UI supports plan creation and publishing of non-empty plans. Editing, workout authoring, and phase management remain pending. Coach list access and plan-management writes are role-protected.
 
 ### Movement library and video upload
 - **Status**: 🟡 Partial slice
 - **Behavior**: Coach APIs support movement creation and listing, multipart video upload with required caption text, Azure Blob Storage upload, signed URL generation, and authenticated video URL retrieval.
-- **Limits**: No UI supports upload or playback. There is no encoding/transcoding pipeline, upload-size policy, transcript display, or native audio behavior.
+- **Limits**: The coach UI supports movement creation and library listing, but not video upload/playback or caption editing. There is no encoding/transcoding pipeline, upload-size policy, transcript display, or native audio behavior.
 
 ### Plan enrollment
 - **Status**: 🟡 Partial slice
 - **Behavior**: Coach APIs can enroll a student into a plan with selected training days and retrieve all plan enrollments for a student.
 - **Limits**: No questionnaire-driven matching, day-selection editor, pause/change-completion workflow, or frontend enrollment screen exists.
 
-## Domain and Infrastructure Capabilities Without Active Endpoints
-
-### Workout completion and personal records
-- **Status**: 📦 Domain/infrastructure ready
-- **Implemented logic**: The completion handler creates workout log set entries, records private notes, persists the completion, compares weighted sets with previous records, and creates or updates personal records.
-- **Missing integration**: There is no workout-completion endpoint, student execution UI, resume state, or PR celebration UI. PR lookup currently keys by workout-movement ID rather than a canonical movement relationship, which should be verified during endpoint integration.
-
-### Workout feedback
-- **Status**: ⚪ Scaffold/dormant
-- **Implemented logic**: Command validation accepts a 1–5 rating and optional comment and constructs a `WorkoutFeedback` entity.
-- **Missing/incorrect integration**: There is no endpoint. The handler does not add the feedback to the log aggregate before updating it, so the created feedback is not persisted through the active model in its current form.
-
-### Missed workouts
-- **Status**: 📦 Domain/infrastructure ready
-- **Implemented logic**: `MissedWorkout` is mapped in EF Core and progress queries count missed logs.
-- **Missing integration**: No command, endpoint, or UI marks a workout missed or accepts an optional reason.
+## Domain and Infrastructure Capabilities Without an Active User Workflow
 
 ### Questionnaires and matching rules
 - **Status**: 📦 Domain/infrastructure ready
@@ -557,9 +563,9 @@ This audit reflects the source currently present in `backend/src/` and `frontend
 - **Missing integration**: No questionnaire command/query/endpoint, coach rule editor, matching engine, onboarding UI, phase progression, or unmatched-student review flow exists.
 
 ### Workout scheduling and plan progression
-- **Status**: 📦 Domain/infrastructure ready
-- **Implemented logic**: Plans have duration, weekly frequency, ordered workouts, enrollment start/selected days, and status fields.
-- **Missing integration**: No service computes today's workout, no calendar is exposed, no phase-link or auto-renewal job is active, and no student can change selected training days.
+- **Status**: � Partial operational slice
+- **Implemented logic**: Plans have duration, weekly frequency, ordered workouts, enrollment start/selected days, and status fields. The API computes Today and next occurrences across active enrollments and logs stable occurrence dates.
+- **Missing integration**: No weekly calendar, day-selection editor, phase progression, or auto-renewal job is active.
 
 ### Persistence and repositories
 - **Status**: ✅ Operational backend foundation
@@ -569,13 +575,14 @@ This audit reflects the source currently present in `backend/src/` and `frontend
 ## Placeholder, Dormant, or Missing Implementations
 
 ### Coach Content page
-- **Status**: ⚪ Scaffold/dormant
-- **Current UI**: Three sections labeled Plans, Movements, and Matching Rules, each showing “coming soon.”
-- **Result**: Backend content APIs exist, but the coach cannot currently use the application to author or publish content.
+- **Status**: 🟡 Operational base slice
+- **Current UI**: A focused Plans/Movements workspace supports loading, empty/error states, draft plan creation and publishing, movement creation, and media indicators.
+- **Remaining work**: Workout authoring inside plans, movement video upload/captions from the UI, editing/deletion, and questionnaire matching-rule management.
 
 ### Student experience
-- **Status**: 🟡 Authentication destination only
-- **Current routes**: `/student` is guarded by the Student policy and currently provides a minimal signed-in destination with sign-out. The actual workout home, execution, history, progress, profile, PR celebration, and settings experiences are still missing.
+- **Status**: 🟡 Partial operational slice
+- **Current routes**: `/student` provides Today/next selected-day scheduling, active-plan context, status, Resume, history navigation, and sign-out. `/student/workouts/:planEnrollmentId/:workoutId` provides nested execution and draft recovery. `/student/history` provides detailed completed and missed workout history.
+- **Remaining work**: Weekly calendar, aggregate progress charts, rich video/caption playback, background-audio controls, profile, and PR celebration/history are still missing.
 
 ### Authentication experience
 - **Status**: 🟡 Core flow implemented; lifecycle pending
@@ -602,15 +609,18 @@ This audit reflects the source currently present in `backend/src/` and `frontend
 | Backend domain/application | Handler tests cover registration/login, plus real password hashing, salt, invalid credentials, missing/malformed hashes, and legacy hashes |
 | Authentication frontend | Login, registration, role guards, CSRF credentials, 401/403 rerouting, coach/student logout, and route behavior have focused Vitest coverage |
 | Authorization integration | Endpoint-level Cookie/CSRF/Coach/Student integration tests are still pending; a live local coach login and protected roster request were smoke-tested manually |
-| Mobile/touch/375px workflows | No dedicated automated mobile viewport suite is evident outside the general Playwright configuration |
-| Workout creation, upload, enrollment, logging, feedback, or PR detection | No automated coverage is present in the current test sources |
+| Mobile/touch/375px workflows | Playwright runs the student schedule/history and workout execution flows at phone width across configured browsers |
+| Coach plan/movement content | Content component tests cover tabs, list/error/empty states, create flows, publication eligibility, publishing, and retry behavior; plan query/empty-publish handler tests cover backend mapping and invariants |
+| Student scheduling, execution, and history | Backend tests cover occurrence cycling, schedule status, history projection, logging, and PR behavior; Vitest and Playwright cover Today/next display, Resume, execution, missed saving, retry keys, draft retention, history, and 375px layout |
+| Workout endpoint integration | Student Cookie/CSRF/ownership/published-plan validation and end-to-end feedback/PR/coach-activity persistence still need endpoint-level integration coverage |
+| Video upload, enrollment UI, weekly calendar, PR UI | No focused automated coverage is present for these remaining workflows |
 
 ## Highest-Priority Audit Gaps
 
 1. Complete the production auth lifecycle: password recovery/change, passkeys, lockout, cookie proxy configuration, and endpoint integration tests.
-2. Finish one simple student workout loop: home → start/continue → movement → log sets → save → progress.
-3. Expose and test workout logging, missed workouts, feedback, and PR detection through real endpoints.
-4. Fix or remove misleading roster indicators until feedback and PR notification state is real.
-5. Implement the coach content workflows against the backend APIs or remove the placeholder route from the active navigation until useful.
-6. Add registration-to-questionnaire onboarding and continue generated-client adoption for new features.
-7. Add mobile Playwright coverage for the primary workout and authentication flows.
+2. Add endpoint integration tests for Student authorization/ownership, CSRF, completion idempotency, missed logging, feedback persistence, and coach activity propagation.
+3. Add the weekly calendar and coach-managed enrollment/day selection around the operational Today/next schedule.
+4. Add progress analytics and PR celebration/history UI while keeping roster feedback/PR flags truthful.
+5. Add rich captioned video playback and the background-audio/native audio-session behavior.
+6. Add movement video/caption editing and matching-rule management, plus registration-to-questionnaire onboarding.
+7. Extend mobile Playwright coverage to authentication, calendar, and coach assignment flows.

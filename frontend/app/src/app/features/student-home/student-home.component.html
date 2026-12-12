@@ -1,23 +1,105 @@
 <main class="student-home">
   <header class="student-home__header">
     <span class="student-home__brand">Booty by Beighley</span>
-    <button
-      class="student-home__logout"
-      type="button"
-      [disabled]="isLoggingOut()"
-      (click)="logout()"
-    >
-      {{ isLoggingOut() ? 'Signing out...' : 'Sign out' }}
-    </button>
+    <div class="student-home__header-actions">
+      <button type="button" class="student-home__text-action" (click)="showHistory()">
+        History
+      </button>
+      <button
+        class="student-home__text-action"
+        type="button"
+        [disabled]="isLoggingOut()"
+        (click)="logout()"
+      >
+        {{ isLoggingOut() ? 'Signing out...' : 'Sign out' }}
+      </button>
+    </div>
   </header>
 
   @if (logoutError()) {
-    <p class="student-home__logout-error" role="alert">{{ logoutError() }}</p>
+    <p class="student-home__message student-home__message--error" role="alert">
+      {{ logoutError() }}
+    </p>
   }
 
-  <section class="student-home__welcome">
-    <p class="student-home__eyebrow">Student home</p>
-    <h1>{{ user()?.name }}</h1>
-    <p>Your training space is ready.</p>
+  <section class="student-home__intro">
+    <p class="student-home__eyebrow">Your training</p>
+    <h1>{{ scheduleHeading() }}, {{ firstName() }}.</h1>
+    <p>Your next step is ready below.</p>
+  </section>
+
+  <section class="student-home__content" aria-labelledby="workouts-heading">
+    @if (isLoading()) {
+      <div class="student-home__loading" role="status">Loading your schedule...</div>
+    } @else if (error()) {
+      <div class="student-home__error" role="alert">
+        <h2 id="workouts-heading">We could not open your schedule</h2>
+        <p>{{ error() }}</p>
+        <button type="button" class="student-home__primary" (click)="loadPlans()">
+          Try again
+        </button>
+      </div>
+    } @else if (scheduledWorkouts().length === 0) {
+      <div class="student-home__empty">
+        <h2 id="workouts-heading">Nothing scheduled yet</h2>
+        <p>Your coach will need to enroll you in a published workout plan.</p>
+      </div>
+    } @else {
+      <div class="student-home__list-heading">
+        <div>
+          <p class="student-home__date">{{ formatScheduleDate(scheduledWorkouts()[0].scheduledDate) }}</p>
+          <h2 id="workouts-heading">
+            {{ schedule()?.hasWorkoutToday ? 'Scheduled today' : 'Coming up' }}
+          </h2>
+        </div>
+        <span>{{ scheduledWorkouts().length }}</span>
+      </div>
+
+      <ol class="student-home__workouts">
+        @for (workout of scheduledWorkouts(); track workout.planEnrollmentId) {
+          <li class="student-home__workout">
+            <div class="student-home__workout-copy">
+              <p class="student-home__workout-order">{{ workout.planName }}</p>
+              <h3 class="student-home__workout-title">{{ workout.workoutName }}</h3>
+              <p class="student-home__workout-meta">
+                {{ workout.estimatedDurationMinutes }} min · {{ workout.movementCount }} movements
+              </p>
+              @if (workout.status) {
+                <p class="student-home__status" [class.student-home__status--missed]="workout.status === 'Missed'">
+                  {{ workout.status }}
+                </p>
+              }
+            </div>
+            @if (!workout.status) {
+              <button type="button" class="student-home__start" (click)="startWorkout(workout)">
+                {{ canResume(workout) ? 'Resume' : 'Start' }}
+                <span class="student-home__sr-only"> {{ workout.workoutName }}</span>
+              </button>
+            } @else {
+              <button type="button" class="student-home__secondary" (click)="showHistory()">
+                View
+              </button>
+            }
+          </li>
+        }
+      </ol>
+    }
+
+    @if (!isLoading() && !error() && plans().length > 0) {
+      <section class="student-home__plans" aria-labelledby="plans-heading">
+        <div class="student-home__list-heading">
+          <h2 id="plans-heading">My plans</h2>
+          <span>{{ plans().length }}</span>
+        </div>
+        <ul>
+          @for (plan of plans(); track plan.enrollmentId) {
+            <li>
+              <strong>{{ plan.name }}</strong>
+              <span>{{ trainingDays(plan) }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
   </section>
 </main>

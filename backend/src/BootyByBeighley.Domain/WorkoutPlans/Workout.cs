@@ -43,6 +43,50 @@ public class Workout : Entity
         };
     }
 
+    public void AddMovement(
+        Guid movementId,
+        int prescribedSets,
+        int prescribedReps,
+        int? prescribedRestSeconds = null)
+    {
+        var movement = WorkoutMovement.Create(
+            Id,
+            movementId,
+            Movements.Count,
+            prescribedSets,
+            prescribedReps,
+            prescribedRestSeconds);
+        var movements = Movements.ToList();
+        movements.Add(movement);
+        Movements = movements;
+    }
+
+    public void MoveMovement(Guid workoutMovementId, int direction)
+    {
+        var ordered = Movements.OrderBy(movement => movement.Order).ToList();
+        var index = ordered.FindIndex(movement => movement.Id == workoutMovementId);
+        if (index < 0)
+            throw new InvalidOperationException("Movement was not found in this workout.");
+
+        var target = index + direction;
+        if (target < 0 || target >= ordered.Count)
+            return;
+
+        (ordered[index], ordered[target]) = (ordered[target], ordered[index]);
+        for (var position = 0; position < ordered.Count; position++)
+            ordered[position].SetOrder(position);
+
+        Movements = ordered;
+    }
+
+    public void SetOrder(int order)
+    {
+        if (order < 0)
+            throw new ArgumentException("Order must be non-negative", nameof(order));
+
+        Order = order;
+    }
+
     public static Workout Reconstitute(
         Guid id,
         Guid workoutPlanId,
@@ -50,6 +94,7 @@ public class Workout : Entity
         string? description,
         int estimatedDurationMinutes,
         int order,
+        IReadOnlyList<WorkoutMovement> movements,
         DateTime createdAt)
     {
         return new Workout
@@ -60,6 +105,7 @@ public class Workout : Entity
             Description = description,
             EstimatedDurationMinutes = estimatedDurationMinutes,
             Order = order,
+            Movements = movements.ToList(),
             CreatedAt = createdAt
         };
     }

@@ -8,6 +8,7 @@ using BootyByBeighley.Application.Features.Users.Commands;
 using BootyByBeighley.Application.Features.Users.Queries;
 using BootyByBeighley.Application.Features.WorkoutLogging.Commands;
 using BootyByBeighley.Application.Features.WorkoutLogging.Queries;
+using BootyByBeighley.Application.Features.WorkoutScheduling.Queries;
 using BootyByBeighley.Application.Features.WorkoutPlans.Commands;
 using BootyByBeighley.Application.Features.WorkoutPlans.Queries;
 
@@ -29,6 +30,10 @@ public static class DependencyInjection
         // Workout Plan Commands
         services.AddScoped<ICommandHandler<CreateWorkoutPlanCommand, WorkoutPlanDto>, CreateWorkoutPlanCommandHandler>();
         services.AddScoped<ICommandHandler<PublishWorkoutPlanCommand, bool>, PublishWorkoutPlanCommandHandler>();
+        services.AddScoped<ICommandHandler<AddWorkoutToPlanCommand, WorkoutDto>, AddWorkoutToPlanCommandHandler>();
+        services.AddScoped<ICommandHandler<AddMovementToWorkoutCommand, WorkoutMovementDto>, AddMovementToWorkoutCommandHandler>();
+        services.AddScoped<ICommandHandler<ReorderWorkoutCommand, bool>, ReorderWorkoutCommandHandler>();
+        services.AddScoped<ICommandHandler<ReorderWorkoutMovementCommand, bool>, ReorderWorkoutMovementCommandHandler>();
 
         // Workout Plan Queries
         services.AddScoped<IQueryHandler<GetWorkoutPlanQuery, WorkoutPlanDetailDto?>, GetWorkoutPlanQueryHandler>();
@@ -49,9 +54,13 @@ public static class DependencyInjection
 
         // Workout Logging Commands
         services.AddScoped<ICommandHandler<LogWorkoutCompletionCommand, WorkoutLogEntryDto>, LogWorkoutCompletionCommandHandler>();
+        services.AddScoped<ICommandHandler<MarkWorkoutMissedCommand, WorkoutLogEntryDto>, MarkWorkoutMissedCommandHandler>();
         services.AddScoped<ICommandHandler<SubmitWorkoutFeedbackCommand, WorkoutFeedbackDto>, SubmitWorkoutFeedbackCommandHandler>();
 
         // Workout Logging Queries
+        services.AddScoped<IQueryHandler<GetStudentScheduleQuery, StudentScheduleDto>, GetStudentScheduleQueryHandler>();
+        services.AddScoped<IQueryHandler<GetWorkoutExecutionQuery, WorkoutExecutionDto?>, GetWorkoutExecutionQueryHandler>();
+        services.AddScoped<IQueryHandler<GetWorkoutHistoryQuery, List<WorkoutHistoryEntryDto>>, GetWorkoutHistoryQueryHandler>();
         services.AddScoped<IQueryHandler<GetStudentProgressQuery, StudentProgressDto>, GetStudentProgressQueryHandler>();
         services.AddScoped<IQueryHandler<GetRecentActivityQuery, List<ActivityItemDto>>, GetRecentActivityQueryHandler>();
 

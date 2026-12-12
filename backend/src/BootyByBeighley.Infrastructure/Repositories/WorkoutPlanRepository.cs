@@ -37,13 +37,16 @@ internal sealed class WorkoutPlanRepository(AppDbContext context) : IWorkoutPlan
     public async Task<WorkoutPlan?> GetByIdWithWorkoutsAsync(Guid id, CancellationToken ct)
     {
         return await context.WorkoutPlans
-            .Include(p => p.Workouts)
-            .FirstOrDefaultAsync(p => p.Id == id, ct);
+            .Include(plan => plan.Workouts)
+                .ThenInclude(workout => workout.Movements)
+            .FirstOrDefaultAsync(plan => plan.Id == id, ct);
     }
 
     public async Task<List<WorkoutPlan>> GetAllAsync(CancellationToken ct)
     {
-        return await context.WorkoutPlans.ToListAsync(ct);
+        return await context.WorkoutPlans
+            .Include(plan => plan.Workouts)
+            .ToListAsync(ct);
     }
 
     public async Task<List<WorkoutPlan>> GetPublishedAsync(CancellationToken ct)

@@ -28,8 +28,27 @@ export const routes: Routes = [
   {
     path: 'student',
     canActivate: [studentGuard],
-    loadComponent: () =>
-      import('./features/student-home/student-home.component').then(m => m.StudentHomeComponent),
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./features/student-home/student-home.component').then(m => m.StudentHomeComponent),
+      },
+      {
+        path: 'workouts/:planEnrollmentId/:workoutId',
+        loadComponent: () =>
+          import('./features/workout-execution/workout-execution.component').then(
+            m => m.WorkoutExecutionComponent,
+          ),
+      },
+      {
+        path: 'history',
+        loadComponent: () =>
+          import('./features/workout-history/workout-history.component').then(
+            m => m.WorkoutHistoryComponent,
+          ),
+      },
+    ],
   },
   {
     path: '',

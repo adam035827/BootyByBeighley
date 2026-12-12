@@ -1,0 +1,157 @@
+<main class="plan-editor">
+  <a class="plan-editor__back" routerLink="/coach/content">&#8592; Back to Content</a>
+
+  @if (isLoading()) {
+    <div class="plan-editor__state" role="status">Loading plan...</div>
+  } @else if (loadError()) {
+    <div class="plan-editor__state plan-editor__state--error" role="alert">
+      <span>{{ loadError() }}</span>
+      <button class="plan-editor__button" type="button" (click)="retry()">Try again</button>
+    </div>
+  } @else if (plan(); as plan) {
+    <header class="plan-editor__header">
+      <div>
+        <p class="plan-editor__eyebrow">Workout plan</p>
+        <h1>{{ plan.name }}</h1>
+        <p>{{ plan.description || 'No description provided.' }}</p>
+      </div>
+      <span class="plan-editor__badge" [class.plan-editor__badge--published]="plan.isPublished">
+        {{ plan.isPublished ? 'Published' : 'Draft' }}
+      </span>
+    </header>
+
+    <dl class="plan-editor__metadata">
+      <div><dt>Difficulty</dt><dd>{{ plan.difficulty }}</dd></div>
+      <div><dt>Duration</dt><dd>{{ plan.durationWeeks }} weeks</dd></div>
+      <div><dt>Frequency</dt><dd>{{ plan.trainingFrequencyDaysPerWeek }} days/week</dd></div>
+      <div><dt>Workouts</dt><dd>{{ plan.workouts.length }}</dd></div>
+    </dl>
+
+    @if (plan.isPublished) {
+      <p class="plan-editor__readonly" role="status">Published plans are read-only. Changes are disabled.</p>
+    }
+    @if (successMessage()) {
+      <p class="plan-editor__notice" role="status">{{ successMessage() }}</p>
+    }
+    @if (actionError()) {
+      <p class="plan-editor__notice plan-editor__notice--error" role="alert">{{ actionError() }}</p>
+    }
+
+    <section class="plan-editor__workouts" aria-labelledby="workouts-heading">
+      <div class="plan-editor__section-heading">
+        <div>
+          <h2 id="workouts-heading">Workouts</h2>
+          <p>Build the plan in training order.</p>
+        </div>
+        <button class="plan-editor__button plan-editor__button--primary" type="button" (click)="toggleWorkoutForm()" [disabled]="isReadOnly() || isBusy()">
+          {{ isWorkoutFormOpen() ? 'Close form' : 'Add workout' }}
+        </button>
+      </div>
+
+      @if (movements().length === 0) {
+        <p class="plan-editor__readonly" role="status">
+          No movements are available yet. Add one in <a routerLink="/coach/content">Content</a> before building workouts.
+        </p>
+      }
+
+      @if (isWorkoutFormOpen()) {
+        <form class="editor-form" [formGroup]="workoutForm" (ngSubmit)="addWorkout()">
+          <h3>New workout</h3>
+          <label class="editor-field">
+            <span>Name</span>
+            <input formControlName="name" type="text" autocomplete="off" />
+            @if (workoutForm.controls.name.touched && workoutForm.controls.name.invalid) {
+              <small>Enter a workout name.</small>
+            }
+          </label>
+          <label class="editor-field">
+            <span>Description</span>
+            <textarea formControlName="description" rows="3"></textarea>
+          </label>
+          <label class="editor-field">
+            <span>Estimated duration (minutes)</span>
+            <input formControlName="estimatedDurationMinutes" type="number" inputmode="numeric" min="1" max="600" />
+            @if (workoutForm.controls.estimatedDurationMinutes.touched && workoutForm.controls.estimatedDurationMinutes.invalid) {
+              <small>Use 1 to 600 minutes.</small>
+            }
+          </label>
+          <div class="editor-form__actions">
+            <button class="plan-editor__button" type="button" (click)="cancelWorkoutForm()" [disabled]="isBusy()">Cancel</button>
+            <button class="plan-editor__button plan-editor__button--primary" type="submit" [disabled]="isBusy() || workoutForm.invalid">
+              {{ pendingAction() === 'add-workout' ? 'Adding...' : 'Add workout' }}
+            </button>
+          </div>
+        </form>
+      }
+
+      @if (plan.workouts.length === 0) {
+        <div class="plan-editor__empty">
+          <strong>No workouts yet.</strong>
+          <span>Add the first workout to start building this plan.</span>
+        </div>
+      } @else {
+        <div class="workout-list">
+          @for (workout of plan.workouts; track workout.id; let workoutIndex = $index) {
+            <article class="workout">
+              <div class="workout__heading">
+                <div class="workout__number">{{ workoutIndex + 1 }}</div>
+                <div>
+                  <h3>{{ workout.name }}</h3>
+                  <p>{{ workout.description || 'No description provided.' }}</p>
+                  <span>{{ workout.estimatedDurationMinutes }} min</span>
+                </div>
+                <div class="order-controls" aria-label="Reorder workout">
+                  <button type="button" aria-label="Move workout up" (click)="moveWorkout(workout.id, -1)" [disabled]="workoutIndex === 0 || isReadOnly() || isBusy()">&#8593;</button>
+                  <button type="button" aria-label="Move workout down" (click)="moveWorkout(workout.id, 1)" [disabled]="workoutIndex === plan.workouts.length - 1 || isReadOnly() || isBusy()">&#8595;</button>
+                </div>
+              </div>
+
+              <div class="workout__movements">
+                @for (movement of workout.movements; track movement.id; let movementIndex = $index) {
+                  <div class="movement-row">
+                    <div>
+                      <strong>{{ movement.movementName }}</strong>
+                      <span>{{ movement.prescribedSets }} x {{ movement.prescribedReps }} &#183; {{ movement.prescribedRestSeconds ?? 0 }} sec rest</span>
+                    </div>
+                    <div class="order-controls order-controls--movement" aria-label="Reorder movement">
+                      <button type="button" aria-label="Move movement up" (click)="moveMovement(workout.id, movement.id, -1)" [disabled]="movementIndex === 0 || isReadOnly() || isBusy()">&#8593;</button>
+                      <button type="button" aria-label="Move movement down" (click)="moveMovement(workout.id, movement.id, 1)" [disabled]="movementIndex === workout.movements.length - 1 || isReadOnly() || isBusy()">&#8595;</button>
+                    </div>
+                  </div>
+                } @empty {
+                  <p class="workout__empty">No movements added.</p>
+                }
+              </div>
+
+              <button class="workout__add" type="button" (click)="toggleMovementForm(workout.id)" [disabled]="isReadOnly() || isBusy() || movements().length === 0">
+                {{ activeMovementWorkoutId() === workout.id ? 'Close form' : 'Add movement' }}
+              </button>
+
+              @if (activeMovementWorkoutId() === workout.id) {
+                <form class="movement-form" [formGroup]="movementForm" (ngSubmit)="addMovement(workout.id)">
+                  <label class="editor-field">
+                    <span>Movement</span>
+                    <select formControlName="movementId" (change)="useMovementDefaults()">
+                      <option value="" disabled>Select a movement</option>
+                      @for (movement of movements(); track movement.id) {
+                        <option [value]="movement.id">{{ movement.name }}</option>
+                      }
+                    </select>
+                  </label>
+                  <div class="movement-form__prescription">
+                    <label class="editor-field"><span>Sets</span><input formControlName="prescribedSets" type="number" min="1" max="20" /></label>
+                    <label class="editor-field"><span>Reps</span><input formControlName="prescribedReps" type="number" min="1" max="100" /></label>
+                    <label class="editor-field"><span>Rest (sec)</span><input formControlName="prescribedRestSeconds" type="number" min="0" max="300" /></label>
+                  </div>
+                  <button class="plan-editor__button plan-editor__button--primary" type="submit" [disabled]="isBusy() || movementForm.invalid">
+                    {{ pendingAction() === 'add-movement-' + workout.id ? 'Adding...' : 'Add movement' }}
+                  </button>
+                </form>
+              }
+            </article>
+          }
+        </div>
+      }
+    </section>
+  }
+</main>

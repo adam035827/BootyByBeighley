@@ -1,15 +1,10 @@
-import { inject, Injectable } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
+import { Injectable } from '@angular/core';
 import { ProblemDetails } from '../models/problem-details.model';
 
-/**
- * Extracts a user-friendly error message from an HttpErrorResponse.
- * Handles ProblemDetails responses from the backend API.
- */
 @Injectable({ providedIn: 'root' })
 export class ErrorService {
-  extractMessage(error: HttpErrorResponse): string {
-    const problem = error.error as ProblemDetails | undefined;
+  extractMessage(error: unknown): string {
+    const problem = this.asProblemDetails(error);
 
     if (problem?.detail) return problem.detail;
     if (problem?.title) return problem.title;
@@ -17,8 +12,16 @@ export class ErrorService {
     return 'An unexpected error occurred. Please try again.';
   }
 
-  extractFieldErrors(error: HttpErrorResponse): Record<string, string[]> {
-    const problem = error.error as ProblemDetails | undefined;
-    return problem?.errors ?? {};
+  extractFieldErrors(error: unknown): Record<string, string[]> {
+    return this.asProblemDetails(error)?.errors ?? {};
+  }
+
+  private asProblemDetails(error: unknown): ProblemDetails | undefined {
+    if (!error || typeof error !== 'object') return undefined;
+
+    const candidate = error as { error?: unknown };
+    const body = candidate.error ?? error;
+    if (!body || typeof body !== 'object') return undefined;
+    return body as ProblemDetails;
   }
 }

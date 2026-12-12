@@ -11,7 +11,9 @@ public record WorkoutPlanItemDto(
     int DurationWeeks,
     int TrainingFrequencyDaysPerWeek,
     string Description,
-    int EnrolledStudentsCount);
+    int EnrolledStudentsCount,
+    int WorkoutCount,
+    bool IsPublished);
 
 public class GetWorkoutPlansForCoachQueryHandler : IQueryHandler<GetWorkoutPlansForCoachQuery, List<WorkoutPlanItemDto>>
 {
@@ -43,7 +45,9 @@ public class GetWorkoutPlansForCoachQueryHandler : IQueryHandler<GetWorkoutPlans
                 DurationWeeks: plan.DurationWeeks,
                 TrainingFrequencyDaysPerWeek: plan.TrainingFrequencyDaysPerWeek,
                 Description: plan.Description ?? string.Empty,
-                EnrolledStudentsCount: enrollmentCount));
+                EnrolledStudentsCount: enrollmentCount,
+                WorkoutCount: plan.Workouts.Count,
+                IsPublished: plan.IsPublished));
         }
 
         return result;

@@ -12,6 +12,11 @@ export const coachDashboardRoutes: Routes = [
           import('./pages/students/students.component').then(m => m.StudentsComponent),
       },
       {
+        path: 'content/plans/:planId',
+        loadComponent: () =>
+          import('./pages/plan-editor/plan-editor.component').then(m => m.PlanEditorComponent),
+      },
+      {
         path: 'content',
         loadComponent: () =>
           import('./pages/content/content.component').then(m => m.ContentComponent),

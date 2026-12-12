@@ -30,9 +30,14 @@
       type="button"
       class="coach-shell__logout"
       [disabled]="isLoggingOut()"
+      [attr.aria-label]="isLoggingOut() ? 'Signing out' : 'Sign out'"
+      title="Sign out"
       (click)="logout()"
     >
-      {{ isLoggingOut() ? 'Signing out...' : 'Sign out' }}
+      <span class="coach-shell__logout-icon" aria-hidden="true">⏻</span>
+      <span class="coach-shell__logout-label">
+        {{ isLoggingOut() ? 'Signing out...' : 'Sign out' }}
+      </span>
     </button>
   </div>
 

@@ -1,0 +1,328 @@
+<main class="workout-execution">
+  @if (isLoading()) {
+    <div class="workout-execution__state" role="status">Loading workout...</div>
+  } @else if (loadError()) {
+    <section class="workout-execution__state workout-execution__error" role="alert">
+      <h1>We could not open this workout</h1>
+      <p>{{ loadError() }}</p>
+      <button class="workout-execution__primary" type="button" (click)="loadWorkout()">
+        Try again
+      </button>
+    </section>
+  } @else if (outcome()) {
+    <section class="workout-execution__state workout-execution__saved" aria-live="polite">
+      <p class="workout-execution__eyebrow">Saved</p>
+      <h1>
+        {{ outcome() === 'completed' ? 'Workout complete' : 'Workout marked missed' }}
+      </h1>
+      <p>
+        {{
+          outcome() === 'completed'
+            ? 'Your sets and private notes are saved.'
+            : 'Your coach can see that this workout was missed.'
+        }}
+      </p>
+
+      @if (outcome() === 'completed' && newPersonalRecords().length > 0) {
+        <section class="workout-execution__records" aria-live="polite">
+          <h2>New personal records</h2>
+          <ul>
+            @for (record of newPersonalRecords(); track record.movementId) {
+              <li>{{ record.movementName }}: {{ record.weight }} kg</li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (outcome() === 'completed' && isFeedbackSaving()) {
+        <p role="status">Saving your feedback...</p>
+      }
+      @if (outcome() === 'completed' && feedbackError()) {
+        <p class="workout-execution__inline-error" role="alert">{{ feedbackError() }}</p>
+        <button
+          class="workout-execution__secondary"
+          type="button"
+          [disabled]="isFeedbackSaving()"
+          (click)="submitFeedback()"
+        >
+          Retry feedback
+        </button>
+      }
+
+      <button class="workout-execution__primary" type="button" (click)="returnHome()">
+        Back to workouts
+      </button>
+
+      @if (outcome() === 'completed' && feedbackSubmitted()) {
+        <p class="workout-execution__feedback-saved" role="status">Feedback sent to your coach.</p>
+      }
+    </section>
+  } @else if (workout(); as activeWorkout) {
+    <header class="workout-execution__header">
+      <button
+        class="workout-execution__back"
+        type="button"
+        aria-label="Back to workouts"
+        [disabled]="isSaving()"
+        (click)="returnHome()"
+      >
+        <span aria-hidden="true">&#8592;</span>
+      </button>
+      <div>
+        <p class="workout-execution__eyebrow">Workout</p>
+        <h1>{{ activeWorkout.name }}</h1>
+        <p class="workout-execution__meta">
+          {{ activeWorkout.estimatedDurationMinutes }} min · {{ activeWorkout.movements.length }} movements
+        </p>
+      </div>
+    </header>
+
+    @if (activeWorkout.description) {
+      <p class="workout-execution__description">{{ activeWorkout.description }}</p>
+    }
+
+    <ol class="workout-execution__movements">
+      @for (movement of orderedMovements(); track movement.workoutMovementId) {
+        <li class="workout-execution__movement">
+          <div class="workout-execution__movement-heading">
+            <span>{{ $index + 1 }}</span>
+            <div>
+              <h2>{{ movement.name }}</h2>
+              <p>{{ movement.prescribedSets }} sets · {{ movement.prescribedReps }} reps</p>
+              @if (movement.prescribedRestSeconds) {
+                <p>{{ movement.prescribedRestSeconds }} sec rest</p>
+              }
+            </div>
+          </div>
+
+          @if (movement.description) {
+            <p class="workout-execution__movement-description">{{ movement.description }}</p>
+          }
+
+          @if (movement.videoUrl) {
+            <a
+              class="workout-execution__demo"
+              [href]="movement.videoUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Watch demo
+            </a>
+          }
+          @if (movement.videoCaption) {
+            <p class="workout-execution__caption">{{ movement.videoCaption }}</p>
+          }
+
+          @if (movement.previousSets.length > 0) {
+            <details class="workout-execution__previous">
+              <summary>Previous performance</summary>
+              <ul>
+                @for (previous of movement.previousSets; track previous.setNumber) {
+                  <li>
+                    Set {{ previous.setNumber }}: {{ previous.repsCompleted }} reps
+                    @if (previous.weightUsed !== null) { · {{ previous.weightUsed }} kg }
+                    @if (previous.durationSeconds !== null) {
+                      · {{ previous.durationSeconds }} sec
+                    }
+                  </li>
+                }
+              </ul>
+            </details>
+          }
+
+          <div class="workout-execution__sets">
+            @for (set of setsFor(movement); track set.setNumber) {
+              <fieldset class="workout-execution__set">
+                <legend>Set {{ set.setNumber }}</legend>
+                <label>
+                  <span>Reps</span>
+                  <input
+                    class="workout-execution__reps-input"
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    max="1000"
+                    [value]="set.repsCompleted"
+                    [disabled]="isSaving()"
+                    (input)="updateSet(movement.workoutMovementId, set.setNumber, 'repsCompleted', $event)"
+                  />
+                </label>
+                <label>
+                  <span>Weight (kg)</span>
+                  <input
+                    class="workout-execution__weight-input"
+                    type="number"
+                    inputmode="decimal"
+                    min="0"
+                    max="500"
+                    step="0.5"
+                    [value]="set.weightUsed ?? ''"
+                    [disabled]="isSaving()"
+                    (input)="updateSet(movement.workoutMovementId, set.setNumber, 'weightUsed', $event)"
+                  />
+                </label>
+                <label>
+                  <span>Time (sec)</span>
+                  <input
+                    class="workout-execution__duration-input"
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    max="3600"
+                    [value]="set.durationSeconds ?? ''"
+                    [disabled]="isSaving()"
+                    (input)="updateSet(movement.workoutMovementId, set.setNumber, 'durationSeconds', $event)"
+                  />
+                </label>
+                <button
+                  class="workout-execution__remove-set"
+                  type="button"
+                  [attr.aria-label]="'Remove set ' + set.setNumber + ' from ' + movement.name"
+                  [disabled]="isSaving() || !canRemoveSet(movement)"
+                  (click)="removeSet(movement, set.setNumber)"
+                >
+                  Remove set
+                </button>
+              </fieldset>
+            }
+            <button
+              class="workout-execution__add-set"
+              type="button"
+              [attr.aria-label]="'Add set to ' + movement.name"
+              [disabled]="isSaving() || !canAddSet(movement)"
+              (click)="addSet(movement)"
+            >
+              Add set
+            </button>
+          </div>
+        </li>
+      }
+    </ol>
+
+    <section class="workout-execution__notes">
+      <label for="workout-notes">Private notes</label>
+      <textarea
+        id="workout-notes"
+        rows="3"
+        maxlength="1000"
+        placeholder="Anything you want to remember"
+        [value]="notes()"
+        [disabled]="isSaving()"
+        (input)="updateNotes($event)"
+      ></textarea>
+      <p>Only you can see these notes.</p>
+    </section>
+
+    <section class="workout-execution__optional">
+      <button
+        type="button"
+        class="workout-execution__disclosure"
+        aria-controls="workout-feedback-form"
+        [attr.aria-expanded]="isFeedbackOpen()"
+        (click)="toggleFeedback()"
+      >
+        {{ isFeedbackOpen() ? 'Hide workout feedback' : 'Add workout feedback (optional)' }}
+      </button>
+      <div
+        id="workout-feedback-form"
+        class="workout-execution__feedback-form"
+        [hidden]="!isFeedbackOpen()"
+      >
+        <label>
+          <span>Difficulty</span>
+          <select [value]="feedbackRating()" (change)="updateFeedbackRating($event)">
+            <option value="0">Choose a rating</option>
+            <option value="1">1 · Very easy</option>
+            <option value="2">2 · Easy</option>
+            <option value="3">3 · Just right</option>
+            <option value="4">4 · Hard</option>
+            <option value="5">5 · Very hard</option>
+          </select>
+        </label>
+        <label>
+          <span>Comment for your coach (optional)</span>
+          <textarea
+            rows="3"
+            maxlength="500"
+            [value]="feedbackComment()"
+            (input)="updateFeedbackComment($event)"
+          ></textarea>
+        </label>
+        <p>This feedback is sent once when the workout is saved.</p>
+      </div>
+    </section>
+
+    @if (setValidationError()) {
+      <p class="workout-execution__inline-error" role="alert">
+        {{ setValidationError() }}
+      </p>
+    }
+    @if (saveError()) {
+      <p class="workout-execution__inline-error" role="alert">{{ saveError() }}</p>
+    }
+
+    @if (isMissedOpen()) {
+      <section class="workout-execution__missed" aria-labelledby="missed-heading">
+        <h2 id="missed-heading">Mark this workout missed?</h2>
+        <p>No set results will be recorded.</p>
+        <label>
+          <span>Reason (optional)</span>
+          <textarea
+            rows="2"
+            maxlength="500"
+            [value]="missedReason()"
+            [disabled]="isSaving()"
+            (input)="updateMissedReason($event)"
+          ></textarea>
+        </label>
+        <label>
+          <span>Note for your coach (optional)</span>
+          <textarea
+            rows="2"
+            maxlength="1000"
+            [value]="missedNotes()"
+            [disabled]="isSaving()"
+            (input)="updateMissedNotes($event)"
+          ></textarea>
+        </label>
+        <div class="workout-execution__actions">
+          <button
+            class="workout-execution__primary workout-execution__primary--danger"
+            type="button"
+            [disabled]="isSaving()"
+            (click)="markWorkoutMissed()"
+          >
+            {{ isSaving() ? 'Saving...' : saveError() ? 'Retry missed save' : 'Confirm missed workout' }}
+          </button>
+          <button
+            class="workout-execution__secondary"
+            type="button"
+            [disabled]="isSaving()"
+            (click)="hideMissedForm()"
+          >
+            Continue workout
+          </button>
+        </div>
+      </section>
+    } @else {
+      <div class="workout-execution__actions workout-execution__actions--sticky">
+        <button
+          class="workout-execution__primary"
+          type="button"
+          [disabled]="isSaving() || !canComplete()"
+          (click)="completeWorkout()"
+        >
+          {{ isSaving() ? 'Saving workout...' : saveError() ? 'Try saving again' : 'Complete workout' }}
+        </button>
+        <button
+          class="workout-execution__secondary"
+          type="button"
+          [disabled]="isSaving()"
+          (click)="showMissedForm()"
+        >
+          Mark as missed
+        </button>
+      </div>
+    }
+  }
+</main>

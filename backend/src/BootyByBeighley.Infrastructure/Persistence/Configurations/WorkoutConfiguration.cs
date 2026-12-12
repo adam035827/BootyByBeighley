@@ -31,7 +31,6 @@ internal sealed class WorkoutConfiguration : IEntityTypeConfiguration<Workout>
 
         // Indexes
         builder.HasIndex(w => w.WorkoutPlanId);
-        builder.HasIndex(w => new { w.WorkoutPlanId, w.Order })
-            .IsUnique();
+        builder.HasIndex(w => new { w.WorkoutPlanId, w.Order });
     }
 }

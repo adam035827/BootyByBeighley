@@ -20,6 +20,8 @@ internal sealed class WorkoutLogEntryConfiguration : IEntityTypeConfiguration<Wo
         builder.Property(wle => wle.PlanEnrollmentId)
             .IsRequired();
 
+        builder.Property(wle => wle.ScheduledDate);
+
         builder.Property(wle => wle.CompletedAt)
             .IsRequired();
 
@@ -60,5 +62,12 @@ internal sealed class WorkoutLogEntryConfiguration : IEntityTypeConfiguration<Wo
         builder.HasIndex(wle => wle.WorkoutId);
         builder.HasIndex(wle => wle.CompletedAt);
         builder.HasIndex(wle => wle.Status);
+        builder.HasIndex(wle => new { wle.UserId, wle.PlanEnrollmentId, wle.ScheduledDate })
+            .IsUnique()
+            .HasFilter("\"ScheduledDate\" IS NOT NULL");
+        // Client operation IDs make completion retries idempotent per student.
+        builder.HasIndex(wle => new { wle.UserId, wle.OperationId })
+            .IsUnique()
+            .HasFilter("\"OperationId\" IS NOT NULL");
     }
 }

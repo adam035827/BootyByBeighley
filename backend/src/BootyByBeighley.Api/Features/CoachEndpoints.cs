@@ -1,3 +1,4 @@
+using BootyByBeighley.Application.Common.Exceptions;
 using BootyByBeighley.Application.Common.Interfaces;
 using BootyByBeighley.Application.Features.Movements.Commands;
 using BootyByBeighley.Application.Features.Movements.Queries;
@@ -112,10 +113,39 @@ public static class CoachEndpoints
             .Produces<WorkoutPlanDetailDto>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        group.MapPost("/{planId:guid}/workouts", AddWorkoutToPlan)
+            .WithName("AddWorkoutToPlan")
+            .WithParameterValidation()
+            .Produces<WorkoutDto>(StatusCodes.Status201Created)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPost("/{planId:guid}/workouts/{workoutId:guid}/movements", AddMovementToWorkout)
+            .WithName("AddMovementToWorkout")
+            .WithParameterValidation()
+            .Produces<WorkoutMovementDto>(StatusCodes.Status201Created)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPut("/{planId:guid}/workouts/{workoutId:guid}/order", ReorderWorkout)
+            .WithName("ReorderWorkout")
+            .WithParameterValidation()
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPut("/{planId:guid}/workouts/{workoutId:guid}/movements/{workoutMovementId:guid}/order", ReorderWorkoutMovement)
+            .WithName("ReorderWorkoutMovement")
+            .WithParameterValidation()
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         // PUT /api/v1/workout-plans/{planId}/publish
         group.MapPut("/{planId:guid}/publish", PublishWorkoutPlan)
             .WithName("PublishWorkoutPlan")
             .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
@@ -197,9 +227,125 @@ public static class CoachEndpoints
             new GetWorkoutPlanQuery(planId), http.RequestAborted);
 
         return result == null
-            ? Results.NotFound()
+            ? Results.Problem(
+                detail: $"Workout plan {planId} was not found.",
+                statusCode: StatusCodes.Status404NotFound,
+                title: "Workout plan not found",
+                instance: http.Request.Path)
             : Results.Ok(result);
     }
+
+    private static async Task<IResult> AddWorkoutToPlan(
+        Guid planId,
+        AddWorkoutRequest request,
+        ICommandHandler<AddWorkoutToPlanCommand, WorkoutDto> handler,
+        HttpContext http)
+    {
+        try
+        {
+            var result = await handler.ExecuteAsync(
+                new AddWorkoutToPlanCommand(
+                    planId,
+                    request.Name,
+                    request.Description,
+                    request.EstimatedDurationMinutes),
+                http.RequestAborted);
+            return Results.Created($"/api/v1/workout-plans/{planId}/workouts/{result.Id}", result);
+        }
+        catch (WorkoutPlanNotFoundException ex)
+        {
+            return NotFoundProblem(ex.Message, http.Request.Path);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequestProblem(ex.Message, http.Request.Path);
+        }
+    }
+
+    private static async Task<IResult> AddMovementToWorkout(
+        Guid planId,
+        Guid workoutId,
+        AddMovementRequest request,
+        ICommandHandler<AddMovementToWorkoutCommand, WorkoutMovementDto> handler,
+        HttpContext http)
+    {
+        try
+        {
+            var result = await handler.ExecuteAsync(
+                new AddMovementToWorkoutCommand(
+                    planId,
+                    workoutId,
+                    request.MovementId,
+                    request.PrescribedSets,
+                    request.PrescribedReps,
+                    request.PrescribedRestSeconds),
+                http.RequestAborted);
+            return Results.Created($"/api/v1/workout-plans/{planId}/workouts/{workoutId}/movements/{result.Id}", result);
+        }
+        catch (Exception ex) when (ex is WorkoutPlanNotFoundException or WorkoutNotFoundException or MovementNotFoundException)
+        {
+            return NotFoundProblem(ex.Message, http.Request.Path);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequestProblem(ex.Message, http.Request.Path);
+        }
+    }
+
+    private static async Task<IResult> ReorderWorkout(
+        Guid planId,
+        Guid workoutId,
+        ReorderRequest request,
+        ICommandHandler<ReorderWorkoutCommand, bool> handler,
+        HttpContext http)
+    {
+        try
+        {
+            await handler.ExecuteAsync(
+                new ReorderWorkoutCommand(planId, workoutId, request.Direction),
+                http.RequestAborted);
+            return Results.NoContent();
+        }
+        catch (Exception ex) when (ex is WorkoutPlanNotFoundException or WorkoutNotFoundException)
+        {
+            return NotFoundProblem(ex.Message, http.Request.Path);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            return BadRequestProblem(ex.Message, http.Request.Path);
+        }
+    }
+
+    private static async Task<IResult> ReorderWorkoutMovement(
+        Guid planId,
+        Guid workoutId,
+        Guid workoutMovementId,
+        ReorderRequest request,
+        ICommandHandler<ReorderWorkoutMovementCommand, bool> handler,
+        HttpContext http)
+    {
+        try
+        {
+            await handler.ExecuteAsync(
+                new ReorderWorkoutMovementCommand(planId, workoutId, workoutMovementId, request.Direction),
+                http.RequestAborted);
+            return Results.NoContent();
+        }
+        catch (Exception ex) when (ex is WorkoutPlanNotFoundException or WorkoutNotFoundException)
+        {
+            return NotFoundProblem(ex.Message, http.Request.Path);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            return BadRequestProblem(ex.Message, http.Request.Path);
+        }
+    }
+
+    private static IResult NotFoundProblem(string detail, PathString instance) =>
+        Results.Problem(detail, instance, StatusCodes.Status404NotFound, "Resource not found");
+
+    private static IResult BadRequestProblem(string detail, PathString instance) =>
+        Results.Problem(detail, instance, StatusCodes.Status400BadRequest, "Invalid request");
 
     private static async Task<IResult> PublishWorkoutPlan(
         Guid planId,
@@ -208,15 +354,21 @@ public static class CoachEndpoints
     {
         try
         {
-            await handler.ExecuteAsync(new PublishWorkoutPlanCommand(planId), http.RequestAborted);
-            return Results.NoContent();
+            var published = await handler.ExecuteAsync(new PublishWorkoutPlanCommand(planId), http.RequestAborted);
+            return published
+                ? Results.NoContent()
+                : Results.Problem(
+                    detail: "Every workout in the plan must contain at least one movement before the plan can be published.",
+                    statusCode: StatusCodes.Status400BadRequest,
+                    title: "Plan is incomplete");
         }
-        catch (InvalidOperationException ex)
+        catch (WorkoutPlanNotFoundException ex)
         {
             return Results.Problem(
                 detail: ex.Message,
                 statusCode: StatusCodes.Status404NotFound,
-                title: "Plan not found");
+                title: "Workout plan not found",
+                instance: http.Request.Path);
         }
     }
 

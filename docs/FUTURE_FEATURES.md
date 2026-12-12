@@ -1,32 +1,41 @@
 # Future Features for Agentic Engineering
 
-This document identifies three well-scoped features for the LaunchCode agentic engineering course. These features have not yet been completed and provide opportunities for an agentic system to work across the backend, frontend, database, authorization, generated API client, and automated tests.
+This document tracks course-ready work and the remaining extensions of features already implemented. Some vertical slices are operational, while their scheduling, presentation, history, and endpoint-integration-test requirements remain incomplete.
 
-## 1. Student Workout Logging
+## 1. Student Workout Logging — Operational Core, Partial Product Workflow
 
-Allow students to record completed workouts and review their workout history.
+Authenticated students can select an active published plan, open a nested workout, record completed or missed work, and return to the student home.
 
-### Scope
+### Implemented
 
-- Add API endpoints to start, complete, and retrieve workout logs.
-- Record movements, sets, repetitions, weight, completion time, and optional notes.
-- Validate that repetitions and weight are non-negative and that completed workouts contain at least one set.
-- Build a mobile-friendly Angular workout logging form and workout history view.
-- Regenerate the NSwag TypeScript client after adding the endpoints and DTOs.
-- Add command and query handler tests, Angular component tests, and a Playwright workflow.
+- Student-protected endpoints expose active published-plan summaries, workout execution detail, completion, missed logging, and optional feedback.
+- Workout detail returns ordered movement prescriptions and prior completed set performance for the same enrollment/workout.
+- The mobile-oriented Angular form records reps, weight, duration, and private notes; it supports failed-save retention and retry.
+- Completion uses a stable operation ID with repository pre-check and unique-conflict handling for idempotent retries.
+- Completed saves update personal records by canonical movement in the completion transaction and flow into the coach's recent-completion activity feed.
+- Missed saves accept an optional reason and notes. Optional 1–5 feedback accepts a coach-visible comment after completion.
+- The NSwag client is generated, and focused frontend component/backend application tests cover the core execution behavior.
 
-### Acceptance Criteria
+### Remaining Scope
 
-- An authenticated student can create and complete a workout log.
-- A student can only view or modify their own workout logs.
-- Invalid workout data returns structured ProblemDetails validation errors.
-- A completed workout appears in the student's workout history.
-- A completed workout appears in the coach activity feed.
-- Loading, empty, error, and successful states are represented in the UI.
+- Compute today's/next workout from the student's selected training days and expose the weekly schedule/calendar.
+- Add a rich captioned video player and native background-audio/session behavior.
+- Add student workout history and a PR history/celebration UI.
+- Add coach activity event types/presentation for missed workouts and feedback; the current feed only projects completed workouts.
+- Add endpoint-level integration tests for Student/Coach authorization, ownership, CSRF, active/published enrollment validation, idempotent replay, feedback persistence, and coach activity propagation.
+- Add an authenticated Playwright workflow and dedicated mobile viewport coverage.
+
+### Remaining Acceptance Criteria
+
+- Today's workout and no-schedule/next-workout states are derived from persisted selected training days.
+- A completed or missed workout is available through student history UI.
+- Repeating the same completion operation returns the existing result without duplicate logs or PR changes.
+- Endpoint integration tests prove cross-student access is rejected and feedback/completion activity reaches the expected coach workflow.
+- The student flow remains straightforward and comfortable on a phone, including loading, error, retry, empty, and success states.
 
 ### Course Value
 
-This feature is a focused vertical slice through every architecture layer. It also creates the workout data required by the existing coach activity feed and future progress features.
+The remaining work exercises scheduling, endpoint-security integration, mobile presentation, rich media, and history against an already operational vertical slice.
 
 ## 2. Coach Workout Plan Assignment
 
@@ -56,25 +65,24 @@ Allow coaches to create workout plans and assign them to students.
 
 This feature exercises richer domain behavior, database relationships, and role-based authorization while remaining bounded. The existing `WorkoutPlans` and `PlanEnrollments` domain areas provide a natural starting point.
 
-## 3. Personal Record Tracking and Progress Dashboard
+## 3. Personal Record Progress and Student/Coach UI
 
-Automatically identify personal records from completed workouts and display a student's progress over time.
+The backend already detects personal records by canonical movement during completed workout saves. The remaining feature is presentation, richer queries, and validation coverage.
 
 ### Scope
 
-- Detect personal records when a workout is completed.
-- Support records such as heaviest weight, estimated one-repetition maximum, and highest repetitions at a given weight.
+- Extend the existing heaviest-weight detection into broader progress records such as estimated one-repetition maximum and highest repetitions at a given weight where product semantics are approved.
 - Add API queries for movement history and current personal records.
 - Build a student progress dashboard with movement selection, summary metrics, and a progress chart.
 - Allow coaches to view progress for their assigned students.
-- Make record processing idempotent so repeated completion requests do not create duplicate records.
-- Add calculation tests, query handler tests, Angular component tests, and an end-to-end test.
+- Preserve the existing operation-ID/transaction idempotency when extending record calculations.
+- Add endpoint integration coverage for existing PR detection, plus calculation tests, richer query tests, Angular component tests, and an end-to-end test.
 
 ### Acceptance Criteria
 
-- Completing a workout updates a personal record only when performance improves.
-- Reprocessing the same workout does not create duplicate records.
-- Record calculations are covered by unit tests, including boundary cases.
+- Preserve the implemented behavior: completion updates a personal record only when heaviest weight improves.
+- Preserve idempotent completion behavior so replaying the same operation does not duplicate records.
+- Add endpoint/integration and boundary coverage for any expanded record calculations and the existing transactional update path.
 - Students can only see their own progress.
 - Coaches can only view progress for students they are authorized to manage.
 - The dashboard supports loading, empty, error, and populated states.
@@ -86,11 +94,11 @@ This feature introduces nontrivial and highly testable business logic rather tha
 
 ## Recommended Implementation Order
 
-1. Student Workout Logging
+1. Student workout scheduling/history and endpoint integration coverage
 2. Coach Workout Plan Assignment
-3. Personal Record Tracking and Progress Dashboard
+3. Personal Record progress and celebration UI
 
-Workout logging establishes the source data first. Plan assignment then connects prescribed programming to students. Personal record tracking can finally derive progress analytics from completed workout data.
+Operational workout logging now supplies source data and completion-time PR detection. Plan assignment should connect prescribed programming to students; scheduling, history, and richer progress UI can then use that foundation.
 
 Each feature can be divided among the project's orchestrator, backend implementer, frontend implementer, test writer, architecture reviewer, code reviewer, and documentation agent. This makes the work suitable for demonstrating planning, delegation, implementation, validation, review, and iteration in an agentic engineering workflow.
 

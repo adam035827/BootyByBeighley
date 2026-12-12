@@ -374,6 +374,385 @@ export class StudentClient {
     /**
      * @return OK
      */
+    getMySchedule(date: string): Observable<StudentScheduleDto> {
+        let url_ = this.baseUrl + "/api/v1/my/schedule?";
+        if (date === undefined || date === null)
+            throw new Error("The parameter 'date' must be defined and cannot be null.");
+        else
+            url_ += "date=" + encodeURIComponent("" + date) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetMySchedule(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetMySchedule(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<StudentScheduleDto>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<StudentScheduleDto>;
+        }));
+    }
+
+    protected processGetMySchedule(response: HttpResponseBase): Observable<StudentScheduleDto> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as StudentScheduleDto;
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
+    getMyWorkoutHistory(): Observable<WorkoutHistoryEntryDto[]> {
+        let url_ = this.baseUrl + "/api/v1/my/workout-history";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetMyWorkoutHistory(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetMyWorkoutHistory(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<WorkoutHistoryEntryDto[]>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<WorkoutHistoryEntryDto[]>;
+        }));
+    }
+
+    protected processGetMyWorkoutHistory(response: HttpResponseBase): Observable<WorkoutHistoryEntryDto[]> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as WorkoutHistoryEntryDto[];
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
+    getWorkoutExecution(planEnrollmentId: string, workoutId: string): Observable<WorkoutExecutionDto> {
+        let url_ = this.baseUrl + "/api/v1/my/plan-enrollments/{planEnrollmentId}/workouts/{workoutId}";
+        if (planEnrollmentId === undefined || planEnrollmentId === null)
+            throw new Error("The parameter 'planEnrollmentId' must be defined.");
+        url_ = url_.replace("{planEnrollmentId}", encodeURIComponent("" + planEnrollmentId));
+        if (workoutId === undefined || workoutId === null)
+            throw new Error("The parameter 'workoutId' must be defined.");
+        url_ = url_.replace("{workoutId}", encodeURIComponent("" + workoutId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetWorkoutExecution(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetWorkoutExecution(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<WorkoutExecutionDto>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<WorkoutExecutionDto>;
+        }));
+    }
+
+    protected processGetWorkoutExecution(response: HttpResponseBase): Observable<WorkoutExecutionDto> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as WorkoutExecutionDto;
+            return _observableOf(result200);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
+    completeWorkout(planEnrollmentId: string, workoutId: string, body: CompleteWorkoutRequest): Observable<WorkoutLogEntryDto> {
+        let url_ = this.baseUrl + "/api/v1/my/plan-enrollments/{planEnrollmentId}/workouts/{workoutId}/complete";
+        if (planEnrollmentId === undefined || planEnrollmentId === null)
+            throw new Error("The parameter 'planEnrollmentId' must be defined.");
+        url_ = url_.replace("{planEnrollmentId}", encodeURIComponent("" + planEnrollmentId));
+        if (workoutId === undefined || workoutId === null)
+            throw new Error("The parameter 'workoutId' must be defined.");
+        url_ = url_.replace("{workoutId}", encodeURIComponent("" + workoutId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processCompleteWorkout(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processCompleteWorkout(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<WorkoutLogEntryDto>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<WorkoutLogEntryDto>;
+        }));
+    }
+
+    protected processCompleteWorkout(response: HttpResponseBase): Observable<WorkoutLogEntryDto> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as WorkoutLogEntryDto;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 403) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result403: any = null;
+            result403 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Forbidden", status, _responseText, _headers, result403);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
+    markWorkoutMissed(planEnrollmentId: string, workoutId: string, body: MarkWorkoutMissedRequest): Observable<WorkoutLogEntryDto> {
+        let url_ = this.baseUrl + "/api/v1/my/plan-enrollments/{planEnrollmentId}/workouts/{workoutId}/missed";
+        if (planEnrollmentId === undefined || planEnrollmentId === null)
+            throw new Error("The parameter 'planEnrollmentId' must be defined.");
+        url_ = url_.replace("{planEnrollmentId}", encodeURIComponent("" + planEnrollmentId));
+        if (workoutId === undefined || workoutId === null)
+            throw new Error("The parameter 'workoutId' must be defined.");
+        url_ = url_.replace("{workoutId}", encodeURIComponent("" + workoutId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processMarkWorkoutMissed(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processMarkWorkoutMissed(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<WorkoutLogEntryDto>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<WorkoutLogEntryDto>;
+        }));
+    }
+
+    protected processMarkWorkoutMissed(response: HttpResponseBase): Observable<WorkoutLogEntryDto> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as WorkoutLogEntryDto;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 403) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result403: any = null;
+            result403 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Forbidden", status, _responseText, _headers, result403);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return Created
+     */
+    submitWorkoutFeedback(workoutLogEntryId: string, body: SubmitWorkoutFeedbackRequest): Observable<WorkoutFeedbackDto> {
+        let url_ = this.baseUrl + "/api/v1/my/workout-logs/{workoutLogEntryId}/feedback";
+        if (workoutLogEntryId === undefined || workoutLogEntryId === null)
+            throw new Error("The parameter 'workoutLogEntryId' must be defined.");
+        url_ = url_.replace("{workoutLogEntryId}", encodeURIComponent("" + workoutLogEntryId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processSubmitWorkoutFeedback(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processSubmitWorkoutFeedback(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<WorkoutFeedbackDto>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<WorkoutFeedbackDto>;
+        }));
+    }
+
+    protected processSubmitWorkoutFeedback(response: HttpResponseBase): Observable<WorkoutFeedbackDto> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 201) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result201: any = null;
+            result201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as WorkoutFeedbackDto;
+            return _observableOf(result201);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 403) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result403: any = null;
+            result403 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Forbidden", status, _responseText, _headers, result403);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
     getStudentDetails(studentId: string): Observable<StudentDetailsDto> {
         let url_ = this.baseUrl + "/api/v1/students/{studentId}";
         if (studentId === undefined || studentId === null)
@@ -609,7 +988,7 @@ export class Coach_DashboardClient {
     }
 
     /**
-     * @param limitDays (optional) 
+     * @param limitDays (optional)
      * @return OK
      */
     getRecentActivity(limitDays: number | undefined): Observable<ActivityItemDto[]> {
@@ -797,6 +1176,288 @@ export class WorkoutPlansClient {
     }
 
     /**
+     * @return Created
+     */
+    addWorkoutToPlan(planId: string, body: AddWorkoutRequest): Observable<WorkoutDto> {
+        let url_ = this.baseUrl + "/api/v1/workout-plans/{planId}/workouts";
+        if (planId === undefined || planId === null)
+            throw new Error("The parameter 'planId' must be defined.");
+        url_ = url_.replace("{planId}", encodeURIComponent("" + planId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processAddWorkoutToPlan(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processAddWorkoutToPlan(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<WorkoutDto>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<WorkoutDto>;
+        }));
+    }
+
+    protected processAddWorkoutToPlan(response: HttpResponseBase): Observable<WorkoutDto> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 201) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result201: any = null;
+            result201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as WorkoutDto;
+            return _observableOf(result201);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return Created
+     */
+    addMovementToWorkout(planId: string, workoutId: string, body: AddMovementRequest): Observable<WorkoutMovementDto> {
+        let url_ = this.baseUrl + "/api/v1/workout-plans/{planId}/workouts/{workoutId}/movements";
+        if (planId === undefined || planId === null)
+            throw new Error("The parameter 'planId' must be defined.");
+        url_ = url_.replace("{planId}", encodeURIComponent("" + planId));
+        if (workoutId === undefined || workoutId === null)
+            throw new Error("The parameter 'workoutId' must be defined.");
+        url_ = url_.replace("{workoutId}", encodeURIComponent("" + workoutId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processAddMovementToWorkout(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processAddMovementToWorkout(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<WorkoutMovementDto>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<WorkoutMovementDto>;
+        }));
+    }
+
+    protected processAddMovementToWorkout(response: HttpResponseBase): Observable<WorkoutMovementDto> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 201) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result201: any = null;
+            result201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as WorkoutMovementDto;
+            return _observableOf(result201);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return No Content
+     */
+    reorderWorkout(planId: string, workoutId: string, body: ReorderRequest): Observable<void> {
+        let url_ = this.baseUrl + "/api/v1/workout-plans/{planId}/workouts/{workoutId}/order";
+        if (planId === undefined || planId === null)
+            throw new Error("The parameter 'planId' must be defined.");
+        url_ = url_.replace("{planId}", encodeURIComponent("" + planId));
+        if (workoutId === undefined || workoutId === null)
+            throw new Error("The parameter 'workoutId' must be defined.");
+        url_ = url_.replace("{workoutId}", encodeURIComponent("" + workoutId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processReorderWorkout(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processReorderWorkout(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processReorderWorkout(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return No Content
+     */
+    reorderWorkoutMovement(planId: string, workoutId: string, workoutMovementId: string, body: ReorderRequest): Observable<void> {
+        let url_ = this.baseUrl + "/api/v1/workout-plans/{planId}/workouts/{workoutId}/movements/{workoutMovementId}/order";
+        if (planId === undefined || planId === null)
+            throw new Error("The parameter 'planId' must be defined.");
+        url_ = url_.replace("{planId}", encodeURIComponent("" + planId));
+        if (workoutId === undefined || workoutId === null)
+            throw new Error("The parameter 'workoutId' must be defined.");
+        url_ = url_.replace("{workoutId}", encodeURIComponent("" + workoutId));
+        if (workoutMovementId === undefined || workoutMovementId === null)
+            throw new Error("The parameter 'workoutMovementId' must be defined.");
+        url_ = url_.replace("{workoutMovementId}", encodeURIComponent("" + workoutMovementId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processReorderWorkoutMovement(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processReorderWorkoutMovement(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processReorderWorkoutMovement(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
      * @return No Content
      */
     publishWorkoutPlan(planId: string): Observable<void> {
@@ -837,6 +1498,12 @@ export class WorkoutPlansClient {
         if (status === 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             return _observableOf(null as any);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
             }));
         } else if (status === 404) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -1249,9 +1916,36 @@ export interface ActivityItemDto {
     [key: string]: any;
 }
 
+export interface AddMovementRequest {
+    movementId: string;
+    prescribedSets: number;
+    prescribedReps: number;
+    prescribedRestSeconds: number | null;
+
+    [key: string]: any;
+}
+
+export interface AddWorkoutRequest {
+    name: string;
+    description: string | null;
+    estimatedDurationMinutes: number;
+
+    [key: string]: any;
+}
+
 export interface AntiforgeryTokenDto {
     headerName: string;
     requestToken: string;
+
+    [key: string]: any;
+}
+
+export interface CompleteWorkoutRequest {
+    loggedSets: LoggedSetInput[];
+    notes: string | null;
+    completedAt: string | null;
+    operationId: string;
+    scheduledDate: string;
 
     [key: string]: any;
 }
@@ -1293,9 +1987,28 @@ export interface EnrollStudentToPlanCommand {
     [key: string]: any;
 }
 
+export interface LoggedSetInput {
+    workoutMovementId: string;
+    setNumber: number;
+    repsCompleted: number;
+    weightUsed: number | null;
+    durationSeconds: number | null;
+
+    [key: string]: any;
+}
+
 export interface LoginCommand {
     email: string;
     password: string;
+
+    [key: string]: any;
+}
+
+export interface MarkWorkoutMissedRequest {
+    reason: string | null;
+    notes: string | null;
+    operationId: string;
+    scheduledDate: string;
 
     [key: string]: any;
 }
@@ -1331,11 +2044,27 @@ export interface MovementVideoUploadDto {
     [key: string]: any;
 }
 
+export interface PersonalRecordDetectionDto {
+    movementId: string;
+    weight: number;
+
+    [key: string]: any;
+}
+
 export interface PlanEnrollmentDto {
     id: string;
     studentId: string;
     planId: string;
     status: string;
+
+    [key: string]: any;
+}
+
+export interface PreviousSetPerformanceDto {
+    setNumber: number;
+    repsCompleted: number;
+    weightUsed: number | null;
+    durationSeconds: number | null;
 
     [key: string]: any;
 }
@@ -1359,6 +2088,26 @@ export interface RegisterStudentCommand {
     [key: string]: any;
 }
 
+export interface ReorderRequest {
+    direction: number;
+
+    [key: string]: any;
+}
+
+export interface ScheduledWorkoutDto {
+    planEnrollmentId: string;
+    planId: string;
+    workoutId: string;
+    scheduledDate: string;
+    planName: string;
+    workoutName: string;
+    estimatedDurationMinutes: number;
+    movementCount: number;
+    status: string | null;
+
+    [key: string]: any;
+}
+
 export interface StudentDetailsDto {
     id: string;
     email: string;
@@ -1372,7 +2121,11 @@ export interface StudentDetailsDto {
 export interface StudentPlanDto {
     enrollmentId: string;
     planId: string;
+    name: string;
+    startDate: string;
     plannedEndDate: string;
+    trainingDays: number[];
+    workouts: StudentWorkoutSummaryDto[];
 
     [key: string]: any;
 }
@@ -1398,6 +2151,32 @@ export interface StudentRosterItemDto {
     [key: string]: any;
 }
 
+export interface StudentScheduleDto {
+    localDate: string;
+    hasWorkoutToday: boolean;
+    workouts: ScheduledWorkoutDto[];
+
+    [key: string]: any;
+}
+
+export interface StudentWorkoutSummaryDto {
+    id: string;
+    name: string;
+    description: string | null;
+    estimatedDurationMinutes: number;
+    order: number;
+    movementCount: number;
+
+    [key: string]: any;
+}
+
+export interface SubmitWorkoutFeedbackRequest {
+    difficultyRating: number;
+    comment: string | null;
+
+    [key: string]: any;
+}
+
 export interface UserDto {
     id: string;
     email: string;
@@ -1415,11 +2194,124 @@ export interface VideoUrlDto {
     [key: string]: any;
 }
 
+export interface WorkoutDto {
+    id: string;
+    name: string;
+    description: string | null;
+    estimatedDurationMinutes: number;
+    order: number;
+
+    [key: string]: any;
+}
+
+export interface WorkoutExecutionDto {
+    workoutId: string;
+    planEnrollmentId: string;
+    name: string;
+    description: string | null;
+    estimatedDurationMinutes: number;
+    previouslyCompletedAt: string | null;
+    movements: WorkoutExecutionMovementDto[];
+
+    [key: string]: any;
+}
+
+export interface WorkoutExecutionMovementDto {
+    workoutMovementId: string;
+    movementId: string;
+    name: string;
+    description: string | null;
+    videoUrl: string | null;
+    videoCaption: string | null;
+    order: number;
+    prescribedSets: number;
+    prescribedReps: number;
+    prescribedRestSeconds: number | null;
+    previousSets: PreviousSetPerformanceDto[];
+
+    [key: string]: any;
+}
+
+export interface WorkoutFeedbackDto {
+    id: string;
+    difficultyRating: number;
+
+    [key: string]: any;
+}
+
+export interface WorkoutHistoryEntryDto {
+    id: string;
+    date: string;
+    loggedAt: string;
+    workoutName: string;
+    planName: string;
+    status: string;
+    estimatedDurationMinutes: number;
+    missedReason: string | null;
+    notes: string | null;
+    feedback: WorkoutHistoryFeedbackDto | null;
+    movements: WorkoutHistoryMovementDto[];
+
+    [key: string]: any;
+}
+
+export interface WorkoutHistoryFeedbackDto {
+    difficultyRating: number;
+    comment: string | null;
+
+    [key: string]: any;
+}
+
+export interface WorkoutHistoryMovementDto {
+    movementName: string;
+    setNumber: number;
+    repsCompleted: number;
+    weightUsed: number | null;
+    durationSeconds: number | null;
+
+    [key: string]: any;
+}
+
+export interface WorkoutLogEntryDto {
+    id: string;
+    completedAt: string;
+    status: string;
+    newPRs: PersonalRecordDetectionDto[];
+
+    [key: string]: any;
+}
+
+export interface WorkoutMovementDto {
+    id: string;
+    movementId: string;
+    movementName: string;
+    order: number;
+    prescribedSets: number;
+    prescribedReps: number;
+    prescribedRestSeconds: number | null;
+
+    [key: string]: any;
+}
+
+export interface WorkoutMovementSummaryDto {
+    id: string;
+    movementId: string;
+    movementName: string;
+    order: number;
+    prescribedSets: number;
+    prescribedReps: number;
+    prescribedRestSeconds: number | null;
+
+    [key: string]: any;
+}
+
 export interface WorkoutPlanDetailDto {
     id: string;
     name: string;
     difficulty: string;
     durationWeeks: number;
+    trainingFrequencyDaysPerWeek: number;
+    description: string | null;
     isPublished: boolean;
     workouts: WorkoutSummaryDto[];
 
@@ -1443,6 +2335,8 @@ export interface WorkoutPlanItemDto {
     trainingFrequencyDaysPerWeek: number;
     description: string;
     enrolledStudentsCount: number;
+    workoutCount: number;
+    isPublished: boolean;
 
     [key: string]: any;
 }
@@ -1450,7 +2344,10 @@ export interface WorkoutPlanItemDto {
 export interface WorkoutSummaryDto {
     id: string;
     name: string;
+    description: string | null;
+    estimatedDurationMinutes: number;
     order: number;
+    movements: WorkoutMovementSummaryDto[];
 
     [key: string]: any;
 }

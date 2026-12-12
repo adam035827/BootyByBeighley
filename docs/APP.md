@@ -138,6 +138,7 @@ A single training session within a plan.
 - Has a name, description, and estimated duration.
 - Contains an ordered list of **Movements** with prescribed sets, reps, and rest periods.
 - Can be reused across multiple plans.
+- The initial student execution workflow is intentionally focused on starting a workout, recording actual performance, and saving completion or missed status. It may later expand toward capabilities offered by established coaching apps, such as richer scheduling, history, media, messaging, and progress tools, only when concrete student or coach needs justify the added complexity.
 
 ### Workout Log Entry
 A student's record of completing a workout.
@@ -215,7 +216,7 @@ The student's home screen has three sections, with **Today's Workout as the prim
 2. **Weekly Calendar** — a compact week view showing the student's chosen training days, which are complete, and which were missed.
 3. **My Plans** — a list of all plans the student is currently enrolled in, with progress indicators.
 
-**Timezone**: All scheduling uses the **student's device timezone**. Dates are stored in UTC and converted to local time on the client.
+**Timezone**: Scheduling uses the student's device-local calendar date sent explicitly to the API. Scheduled workout occurrences are stored as `DateOnly` values with no timezone conversion; timestamps for when a log is saved remain UTC.
 
 ---
 
@@ -244,16 +245,16 @@ The student's home screen has three sections, with **Today's Workout as the prim
 | Student day selection | Student picks specific training days at enrollment; drives schedule and future notifications | Planned |
 | Movement library | Coach-managed reusable movements with Azure Blob-hosted demo videos | Planned |
 | Video upload (coach) | Dedicated upload page in admin; stores to Azure Blob Storage | Planned |
-| Coach admin — content management | Create/edit/publish plans, workouts, movements, matching rules | Planned |
+| Coach admin — content management | List/create/publish eligible plans and list/create movements | Partial — workout authoring, editing, media, and matching rules pending |
 | Coach admin — student log view | View individual student workout logs, feedback, missed workouts | Planned |
-| Student — home screen | Today's workout (hero) + weekly calendar + my plans | Planned |
-| Student — multi-plan enrollment | Students enrolled in multiple plans simultaneously | Planned |
-| Student — workout execution | Step through workout, watch captioned videos, log sets/reps/weight, adjust sets | Planned |
-| Workout notes | Students attach private notes to completed workout log entries | Planned |
-| Workout feedback | Students rate difficulty (1–5) and leave a comment visible to the coach | Planned |
-| Missed workout tracking | Students mark workouts missed; logged with optional reason; no auto-reschedule in v1 | Planned |
-| Student — progress tracking | Full history, streaks, and PRs (heaviest weight per movement) | Planned |
-| PR celebration | Coach uploads a branded image shown to the student when a new PR is hit | Planned |
+| Student — home screen | Today's workout (hero) + weekly calendar + my plans | Partial — deterministic multi-plan today/next scheduling, occurrence status, Resume, and workout history operational; weekly calendar pending |
+| Student — multi-plan enrollment | Students enrolled in multiple plans simultaneously | Partial — multiple active enrollments can be selected; self-service enrollment/day selection remains pending |
+| Student — workout execution | Step through workout, watch captioned videos, log sets/reps/weight, adjust sets | Partial — authenticated nested execution, set logging, idempotent completion, missed logging, previous performance, and optional feedback operational; rich player/captions/background audio pending |
+| Workout notes | Students attach private notes to completed workout log entries | Operational in the workout execution flow |
+| Workout feedback | Students rate difficulty (1–5) and leave a comment visible to the coach | Partial — persisted after completion from the student flow; coach attention/activity presentation pending |
+| Missed workout tracking | Students mark workouts missed; logged with optional reason; no auto-reschedule in v1 | Operational in scheduling and student history; coach event UI pending |
+| Student — progress tracking | Full history, streaks, and PRs (heaviest weight per movement) | Partial — detailed history and transactional PR detection exist; streaks, analytics, and dedicated PR UI pending |
+| PR celebration | Coach uploads a branded image shown to the student when a new PR is hit | Planned UI; completion responses already identify newly detected PRs |
 | Coach profile | Coach photo, bio, and social links; visible to students on a dedicated screen | Planned |
 | Coach home screen | Tabbed: Students roster / Content management / Activity feed | Planned |
 | Workout download (offline) | Students download a workout for offline gym use | Planned (later) |

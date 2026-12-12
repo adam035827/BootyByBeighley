@@ -314,6 +314,7 @@ public static class SeedData
                     workoutId: workout.Id,
                     planEnrollmentId: enrollment.Id,
                     loggedSets: setEntries,
+                    scheduledDate: DateOnly.FromDateTime(logDate),
                     notes: notes[Random.Shared.Next(notes.Length)],
                     completedAt: logDate);
 

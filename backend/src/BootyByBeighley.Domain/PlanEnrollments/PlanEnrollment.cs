@@ -1,3 +1,4 @@
+using System.Text.Json;
 using BootyByBeighley.Domain.Common;
 
 namespace BootyByBeighley.Domain.PlanEnrollments;
@@ -69,6 +70,45 @@ public class PlanEnrollment : Entity
             Status = status,
             CompletedAt = completedAt
         };
+    }
+
+    public IReadOnlyList<DayOfWeek> GetSelectedTrainingDays()
+    {
+        return JsonSerializer.Deserialize<List<DayOfWeek>>(SelectedTrainingDays) ?? [];
+    }
+
+    public int? GetScheduledWorkoutIndex(DateOnly scheduledDate, int workoutCount)
+    {
+        if (workoutCount <= 0)
+            throw new ArgumentOutOfRangeException(nameof(workoutCount));
+
+        var trainingDays = GetSelectedTrainingDays().ToHashSet();
+        var startDate = DateOnly.FromDateTime(StartDate);
+        if (scheduledDate < startDate || !trainingDays.Contains(scheduledDate.DayOfWeek))
+            return null;
+
+        var occurrenceCount = 0;
+        for (var date = startDate; date <= scheduledDate; date = date.AddDays(1))
+        {
+            if (trainingDays.Contains(date.DayOfWeek))
+                occurrenceCount++;
+        }
+
+        return (occurrenceCount - 1) % workoutCount;
+    }
+
+    public DateOnly GetNextTrainingDate(DateOnly fromDate)
+    {
+        var trainingDays = GetSelectedTrainingDays().ToHashSet();
+        if (trainingDays.Count == 0)
+            throw new InvalidOperationException("The plan enrollment has no selected training days.");
+
+        var startDate = DateOnly.FromDateTime(StartDate);
+        var candidate = fromDate < startDate ? startDate : fromDate;
+        while (!trainingDays.Contains(candidate.DayOfWeek))
+            candidate = candidate.AddDays(1);
+
+        return candidate;
     }
 
     public void Complete()

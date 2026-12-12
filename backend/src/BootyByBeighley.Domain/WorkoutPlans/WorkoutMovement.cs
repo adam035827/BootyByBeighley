@@ -44,6 +44,14 @@ public class WorkoutMovement : Entity
         };
     }
 
+    public void SetOrder(int order)
+    {
+        if (order < 0)
+            throw new ArgumentException("Order must be non-negative", nameof(order));
+
+        Order = order;
+    }
+
     public static WorkoutMovement Reconstitute(
         Guid id,
         Guid workoutId,

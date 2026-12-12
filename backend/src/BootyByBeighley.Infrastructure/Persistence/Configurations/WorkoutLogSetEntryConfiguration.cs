@@ -39,6 +39,8 @@ internal sealed class WorkoutLogSetEntryConfiguration : IEntityTypeConfiguration
         // Indexes
         builder.HasIndex(wlse => wlse.WorkoutLogEntryId);
         builder.HasIndex(wlse => wlse.WorkoutMovementId);
-        builder.HasIndex(wlse => new { wlse.WorkoutLogEntryId, wlse.SetNumber });
+        // A set number is only unique within its logged workout movement.
+        builder.HasIndex(wlse => new { wlse.WorkoutLogEntryId, wlse.WorkoutMovementId, wlse.SetNumber })
+            .IsUnique();
     }
 }

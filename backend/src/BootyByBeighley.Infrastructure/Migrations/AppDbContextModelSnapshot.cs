@@ -444,8 +444,14 @@ namespace BootyByBeighley.Infrastructure.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
+                    b.Property<Guid?>("OperationId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("PlanEnrollmentId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("ScheduledDate")
+                        .HasColumnType("date");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
@@ -467,6 +473,14 @@ namespace BootyByBeighley.Infrastructure.Migrations
                     b.HasIndex("UserId");
 
                     b.HasIndex("WorkoutId");
+
+                    b.HasIndex("UserId", "OperationId")
+                        .IsUnique()
+                        .HasFilter("\"OperationId\" IS NOT NULL");
+
+                    b.HasIndex("UserId", "PlanEnrollmentId", "ScheduledDate")
+                        .IsUnique()
+                        .HasFilter("\"ScheduledDate\" IS NOT NULL");
 
                     b.ToTable("WorkoutLogEntries");
                 });
@@ -506,7 +520,8 @@ namespace BootyByBeighley.Infrastructure.Migrations
 
                     b.HasIndex("WorkoutMovementId");
 
-                    b.HasIndex("WorkoutLogEntryId", "SetNumber");
+                    b.HasIndex("WorkoutLogEntryId", "WorkoutMovementId", "SetNumber")
+                        .IsUnique();
 
                     b.ToTable("WorkoutLogSetEntries");
                 });
@@ -542,8 +557,7 @@ namespace BootyByBeighley.Infrastructure.Migrations
 
                     b.HasIndex("WorkoutPlanId");
 
-                    b.HasIndex("WorkoutPlanId", "Order")
-                        .IsUnique();
+                    b.HasIndex("WorkoutPlanId", "Order");
 
                     b.ToTable("Workouts");
                 });
@@ -578,8 +592,7 @@ namespace BootyByBeighley.Infrastructure.Migrations
 
                     b.HasIndex("WorkoutId");
 
-                    b.HasIndex("WorkoutId", "Order")
-                        .IsUnique();
+                    b.HasIndex("WorkoutId", "Order");
 
                     b.ToTable("WorkoutMovements");
                 });

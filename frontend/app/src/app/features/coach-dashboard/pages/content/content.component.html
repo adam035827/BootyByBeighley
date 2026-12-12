@@ -1,23 +1,268 @@
-<div class="content">
-  <div class="content__header">
-    <h1 class="content__title">Content</h1>
-    <p class="content__subtitle">Create and manage your workout plans, movements, and rules</p>
-  </div>
-
-  <div class="content__sections">
-    <div class="content__section">
-      <h2 class="content__section-title">Plans</h2>
-      <p class="content__section-placeholder">Workout plans coming soon...</p>
+<main class="content">
+  <header class="content__header">
+    <div>
+      <p class="content__eyebrow">Coach library</p>
+      <h1 class="content__title">Content</h1>
     </div>
+  </header>
 
-    <div class="content__section">
-      <h2 class="content__section-title">Movements</h2>
-      <p class="content__section-placeholder">Movement library coming soon...</p>
-    </div>
+  <nav class="content__tabs" aria-label="Content library">
+    <button
+      class="content__tab"
+      [class.content__tab--active]="activeTab() === 'plans'"
+      type="button"
+      [attr.aria-pressed]="activeTab() === 'plans'"
+      (click)="selectTab('plans')"
+    >
+      Plans <span class="content__count">{{ plans().length }}</span>
+    </button>
+    <button
+      class="content__tab"
+      [class.content__tab--active]="activeTab() === 'movements'"
+      type="button"
+      [attr.aria-pressed]="activeTab() === 'movements'"
+      (click)="selectTab('movements')"
+    >
+      Movements <span class="content__count">{{ movements().length }}</span>
+    </button>
+  </nav>
 
-    <div class="content__section">
-      <h2 class="content__section-title">Matching Rules</h2>
-      <p class="content__section-placeholder">Questionnaire matching rules coming soon...</p>
-    </div>
-  </div>
-</div>
+  @if (successMessage()) {
+    <p class="content__notice content__notice--success" role="status">{{ successMessage() }}</p>
+  }
+  @if (actionError()) {
+    <p class="content__notice content__notice--error" role="alert">{{ actionError() }}</p>
+  }
+
+  @if (activeTab() === 'plans') {
+    <section class="content__panel" aria-label="Plans">
+      <div class="content__toolbar">
+        <div>
+          <h2 class="content__section-title">Workout plans</h2>
+          <p class="content__section-copy">Build drafts, then publish when they are ready.</p>
+        </div>
+        <button
+          class="button"
+          [class.button--primary]="!isPlanFormOpen()"
+          [class.button--secondary]="isPlanFormOpen()"
+          type="button"
+          (click)="togglePlanForm()"
+        >
+          {{ isPlanFormOpen() ? 'Close' : 'New plan' }}
+        </button>
+      </div>
+
+      @if (isPlanFormOpen()) {
+        <form class="content-form" [formGroup]="planForm" (ngSubmit)="createPlan()">
+          <div class="content-form__heading">
+            <h3>New plan</h3>
+            <p>A draft is created first. Publish it when the plan is ready.</p>
+          </div>
+
+          <label class="field">
+            <span class="field__label">Name</span>
+            <input class="field__control" type="text" formControlName="name" autocomplete="off" />
+            @if (planForm.controls.name.touched && planForm.controls.name.invalid) {
+              <span class="field__error">Enter a plan name.</span>
+            }
+          </label>
+
+          <label class="field">
+            <span class="field__label">Difficulty</span>
+            <select class="field__control" formControlName="difficulty">
+              @for (difficulty of difficulties; track difficulty.value) {
+                <option [ngValue]="difficulty.value">{{ difficulty.label }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="field">
+            <span class="field__label">Description</span>
+            <textarea class="field__control field__control--textarea" formControlName="description" rows="3"></textarea>
+            @if (planForm.controls.description.touched && planForm.controls.description.invalid) {
+              <span class="field__error">Describe the plan.</span>
+            }
+          </label>
+
+          <div class="content-form__grid">
+            <label class="field">
+              <span class="field__label">Weeks</span>
+              <input class="field__control" type="number" inputmode="numeric" formControlName="durationWeeks" min="1" max="52" />
+              @if (planForm.controls.durationWeeks.touched && planForm.controls.durationWeeks.invalid) {
+                <span class="field__error">Use 1 to 52 weeks.</span>
+              }
+            </label>
+            <label class="field">
+              <span class="field__label">Days per week</span>
+              <input class="field__control" type="number" inputmode="numeric" formControlName="trainingFrequencyDaysPerWeek" min="2" max="5" />
+              @if (planForm.controls.trainingFrequencyDaysPerWeek.touched && planForm.controls.trainingFrequencyDaysPerWeek.invalid) {
+                <span class="field__error">Use 2 to 5 days.</span>
+              }
+            </label>
+          </div>
+
+          <div class="content-form__actions">
+            <button class="button button--secondary" type="button" (click)="cancelPlanForm()" [disabled]="isSubmittingPlan()">Cancel</button>
+            <button class="button button--primary" type="submit" [disabled]="isSubmittingPlan()">
+              {{ isSubmittingPlan() ? 'Creating...' : 'Create draft' }}
+            </button>
+          </div>
+        </form>
+      }
+
+      @if (isPlansLoading()) {
+        <div class="content__state" role="status">Loading plans...</div>
+      } @else if (plansError()) {
+        <div class="content__state content__state--error" role="alert">
+          <span>{{ plansError() }}</span>
+          <button class="button button--secondary" type="button" (click)="retryPlans()">Try again</button>
+        </div>
+      } @else if (plans().length === 0) {
+        <div class="content__state">
+          <strong>No plans yet.</strong>
+          <span>Create your first draft to start building a program.</span>
+        </div>
+      } @else {
+        <div class="content-list">
+          @for (plan of plans(); track plan.id) {
+            <article class="content-item">
+              <div class="content-item__heading">
+                <div>
+                  <h3 class="content-item__title">
+                    <a [routerLink]="['plans', plan.id]">{{ plan.name }}</a>
+                  </h3>
+                  <span class="badge" [class.badge--published]="plan.isPublished">{{ plan.isPublished ? 'Published' : 'Draft' }}</span>
+                </div>
+                @if (!plan.isPublished) {
+                  <button
+                    class="button button--compact"
+                    type="button"
+                    (click)="publishPlan(plan)"
+                    [disabled]="publishingPlanId() !== null || plan.workoutCount === 0"
+                    [title]="plan.workoutCount === 0 ? 'Add at least one workout before publishing' : 'Publish plan'"
+                  >
+                    {{ publishingPlanId() === plan.id ? 'Publishing...' : plan.workoutCount === 0 ? 'No workouts' : 'Publish' }}
+                  </button>
+                }
+              </div>
+              <p class="content-item__description">{{ plan.description || 'No description provided.' }}</p>
+              <dl class="content-item__stats">
+                <div><dt>Difficulty</dt><dd>{{ plan.difficulty }}</dd></div>
+                <div><dt>Duration</dt><dd>{{ plan.durationWeeks }} weeks</dd></div>
+                <div><dt>Frequency</dt><dd>{{ plan.trainingFrequencyDaysPerWeek }} days/week</dd></div>
+                <div><dt>Workouts</dt><dd>{{ plan.workoutCount }}</dd></div>
+                <div><dt>Enrolled</dt><dd>{{ plan.enrolledStudentsCount }}</dd></div>
+              </dl>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  } @else {
+    <section class="content__panel" aria-label="Movements">
+      <div class="content__toolbar">
+        <div>
+          <h2 class="content__section-title">Movement library</h2>
+          <p class="content__section-copy">Reusable movements for every workout.</p>
+        </div>
+        <button
+          class="button"
+          [class.button--primary]="!isMovementFormOpen()"
+          [class.button--secondary]="isMovementFormOpen()"
+          type="button"
+          (click)="toggleMovementForm()"
+        >
+          {{ isMovementFormOpen() ? 'Close' : 'New movement' }}
+        </button>
+      </div>
+
+      @if (isMovementFormOpen()) {
+        <form class="content-form" [formGroup]="movementForm" (ngSubmit)="createMovement()">
+          <div class="content-form__heading">
+            <h3>New movement</h3>
+            <p>Add the default prescription now. Media can be attached later.</p>
+          </div>
+
+          <label class="field">
+            <span class="field__label">Name</span>
+            <input class="field__control" type="text" formControlName="name" autocomplete="off" />
+            @if (movementForm.controls.name.touched && movementForm.controls.name.invalid) {
+              <span class="field__error">Enter a movement name.</span>
+            }
+          </label>
+
+          <label class="field">
+            <span class="field__label">Description</span>
+            <textarea class="field__control field__control--textarea" formControlName="description" rows="3"></textarea>
+            @if (movementForm.controls.description.touched && movementForm.controls.description.invalid) {
+              <span class="field__error">Describe the movement.</span>
+            }
+          </label>
+
+          <div class="content-form__grid content-form__grid--three">
+            <label class="field">
+              <span class="field__label">Sets</span>
+              <input class="field__control" type="number" inputmode="numeric" formControlName="defaultSets" min="1" max="20" />
+              @if (movementForm.controls.defaultSets.touched && movementForm.controls.defaultSets.invalid) {
+                <span class="field__error">Use 1 to 20.</span>
+              }
+            </label>
+            <label class="field">
+              <span class="field__label">Reps</span>
+              <input class="field__control" type="number" inputmode="numeric" formControlName="defaultReps" min="1" max="100" />
+              @if (movementForm.controls.defaultReps.touched && movementForm.controls.defaultReps.invalid) {
+                <span class="field__error">Use 1 to 100.</span>
+              }
+            </label>
+            <label class="field">
+              <span class="field__label">Rest (seconds)</span>
+              <input class="field__control" type="number" inputmode="numeric" formControlName="defaultRestSeconds" min="0" max="300" />
+              @if (movementForm.controls.defaultRestSeconds.touched && movementForm.controls.defaultRestSeconds.invalid) {
+                <span class="field__error">Use 0 to 300.</span>
+              }
+            </label>
+          </div>
+
+          <div class="content-form__actions">
+            <button class="button button--secondary" type="button" (click)="cancelMovementForm()" [disabled]="isSubmittingMovement()">Cancel</button>
+            <button class="button button--primary" type="submit" [disabled]="isSubmittingMovement()">
+              {{ isSubmittingMovement() ? 'Adding...' : 'Add movement' }}
+            </button>
+          </div>
+        </form>
+      }
+
+      @if (isMovementsLoading()) {
+        <div class="content__state" role="status">Loading movements...</div>
+      } @else if (movementsError()) {
+        <div class="content__state content__state--error" role="alert">
+          <span>{{ movementsError() }}</span>
+          <button class="button button--secondary" type="button" (click)="retryMovements()">Try again</button>
+        </div>
+      } @else if (movements().length === 0) {
+        <div class="content__state">
+          <strong>No movements yet.</strong>
+          <span>Add your first movement to make it reusable across workouts.</span>
+        </div>
+      } @else {
+        <div class="content-list">
+          @for (movement of movements(); track movement.id) {
+            <article class="content-item content-item--movement">
+              <div class="content-item__heading">
+                <h3 class="content-item__title">{{ movement.name }}</h3>
+                <span class="media-indicator" [class.media-indicator--present]="movement.videoUrl || movement.videoCaption">
+                  {{ movementMediaLabel(movement) }}
+                </span>
+              </div>
+              <p class="content-item__description">{{ movement.description || 'No description provided.' }}</p>
+              <dl class="content-item__stats">
+                <div><dt>Prescription</dt><dd>{{ movement.defaultSets }} x {{ movement.defaultReps }}</dd></div>
+                <div><dt>Rest</dt><dd>{{ movement.defaultRestSeconds }} sec</dd></div>
+              </dl>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  }
+</main>

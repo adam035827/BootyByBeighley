@@ -1,0 +1,78 @@
+<main class="workout-history">
+  <header class="workout-history__header">
+    <button type="button" class="workout-history__back" (click)="backHome()" aria-label="Back to home">
+      &larr;
+    </button>
+    <div>
+      <p>Booty by Beighley</p>
+      <h1>Workout history</h1>
+    </div>
+  </header>
+
+  <section class="workout-history__content" aria-live="polite">
+    @if (isLoading()) {
+      <p class="workout-history__state" role="status">Loading your history...</p>
+    } @else if (error()) {
+      <div class="workout-history__state" role="alert">
+        <h2>History could not be loaded</h2>
+        <p>{{ error() }}</p>
+        <button type="button" (click)="loadHistory()">Try again</button>
+      </div>
+    } @else if (entries().length === 0) {
+      <div class="workout-history__state">
+        <h2>No workouts logged yet</h2>
+        <p>Your completed and missed sessions will appear here.</p>
+      </div>
+    } @else {
+      <ol class="workout-history__list">
+        @for (entry of entries(); track entry.id) {
+          <li class="workout-history__entry">
+            <div class="workout-history__entry-heading">
+              <div>
+                <p class="workout-history__date">{{ formatDate(entry.date) }}</p>
+                <h2>{{ entry.workoutName }}</h2>
+                <p>{{ entry.planName }}</p>
+              </div>
+              <span [class.workout-history__badge--missed]="entry.status === 'Missed'">
+                {{ entry.status }}
+              </span>
+            </div>
+
+            <p class="workout-history__duration">{{ actualDuration(entry) }}</p>
+
+            @if (entry.movements.length > 0) {
+              <section class="workout-history__results" aria-label="Logged results">
+                <h3>Results</h3>
+                <dl>
+                  @for (set of entry.movements; track set.movementName + ':' + set.setNumber) {
+                    <div>
+                      <dt>{{ set.movementName }} · Set {{ set.setNumber }}</dt>
+                      <dd>
+                        {{ set.repsCompleted }} reps
+                        @if (set.weightUsed !== null) { · {{ set.weightUsed }} kg }
+                        @if (set.durationSeconds !== null) { · {{ set.durationSeconds }} sec }
+                      </dd>
+                    </div>
+                  }
+                </dl>
+              </section>
+            }
+
+            @if (entry.missedReason) {
+              <p class="workout-history__note"><strong>Reason:</strong> {{ entry.missedReason }}</p>
+            }
+            @if (entry.notes) {
+              <p class="workout-history__note"><strong>Your notes:</strong> {{ entry.notes }}</p>
+            }
+            @if (entry.feedback) {
+              <div class="workout-history__feedback">
+                <strong>Feedback sent · {{ entry.feedback.difficultyRating }}/5</strong>
+                @if (entry.feedback.comment) { <p>{{ entry.feedback.comment }}</p> }
+              </div>
+            }
+          </li>
+        }
+      </ol>
+    }
+  </section>
+</main>

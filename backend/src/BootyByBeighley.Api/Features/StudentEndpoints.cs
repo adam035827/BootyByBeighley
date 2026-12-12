@@ -1,7 +1,10 @@
+using System.ComponentModel.DataAnnotations;
 using BootyByBeighley.Application.Common.Interfaces;
 using BootyByBeighley.Application.Features.PlanEnrollment.Queries;
 using BootyByBeighley.Application.Features.Users.Queries;
+using BootyByBeighley.Application.Features.WorkoutLogging.Commands;
 using BootyByBeighley.Application.Features.WorkoutLogging.Queries;
+using BootyByBeighley.Application.Features.WorkoutScheduling.Queries;
 
 namespace BootyByBeighley.Api.Features;
 
@@ -10,18 +13,55 @@ public static class StudentEndpoints
     public static void MapStudentEndpoints(this WebApplication app)
     {
         var group = app.MapGroup("/api/v1")
-            .WithTags("Student");
+            .WithTags("Student")
+            .RequireAuthorization("Student");
 
-        // GET /api/v1/my/plans
         group.MapGet("/my/plans", GetMyPlans)
             .WithName("GetMyPlans")
-            .RequireAuthorization("Student")
             .Produces<List<StudentPlanDto>>();
 
-        // GET /api/v1/students/{studentId}
-        group.MapGet("/students/{studentId:guid}", GetStudentDetails)
-            .WithName("GetStudentDetails")
+        group.MapGet("/my/schedule", GetMySchedule)
+            .WithName("GetMySchedule")
+            .Produces<StudentScheduleDto>();
+
+        group.MapGet("/my/workout-history", GetMyWorkoutHistory)
+            .WithName("GetMyWorkoutHistory")
+            .Produces<List<WorkoutHistoryEntryDto>>();
+
+        group.MapGet("/my/plan-enrollments/{planEnrollmentId:guid}/workouts/{workoutId:guid}", GetWorkoutExecution)
+            .WithName("GetWorkoutExecution")
+            .Produces<WorkoutExecutionDto>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPost("/my/plan-enrollments/{planEnrollmentId:guid}/workouts/{workoutId:guid}/complete", CompleteWorkout)
+            .WithName("CompleteWorkout")
+            .WithParameterValidation()
+            .RequireAntiforgery()
+            .Produces<WorkoutLogEntryDto>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        group.MapPost("/my/plan-enrollments/{planEnrollmentId:guid}/workouts/{workoutId:guid}/missed", MarkWorkoutMissed)
+            .WithName("MarkWorkoutMissed")
+            .WithParameterValidation()
+            .RequireAntiforgery()
+            .Produces<WorkoutLogEntryDto>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        group.MapPost("/my/workout-logs/{workoutLogEntryId:guid}/feedback", SubmitWorkoutFeedback)
+            .WithName("SubmitWorkoutFeedback")
+            .WithParameterValidation()
+            .RequireAntiforgery()
+            .Produces<WorkoutFeedbackDto>(StatusCodes.Status201Created)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        app.MapGroup("/api/v1")
+            .WithTags("Student")
+            .MapGet("/students/{studentId:guid}", GetStudentDetails)
             .RequireAuthorization("Coach")
+            .WithName("GetStudentDetails")
             .Produces<StudentDetailsDto>()
             .ProducesProblem(StatusCodes.Status404NotFound);
     }
@@ -30,14 +70,162 @@ public static class StudentEndpoints
         HttpContext http,
         IQueryHandler<GetStudentPlansQuery, List<StudentPlanDto>> handler)
     {
-        var studentIdClaim = http.User.FindFirst("sub")?.Value;
-        if (!Guid.TryParse(studentIdClaim, out var studentId))
-            return Results.Unauthorized();
+        if (!TryGetStudentId(http, out var studentId))
+            return UnauthorizedProblem(http);
 
         var result = await handler.ExecuteAsync(
             new GetStudentPlansQuery(studentId), http.RequestAborted);
-
         return Results.Ok(result);
+    }
+
+    private static async Task<IResult> GetMySchedule(
+        DateOnly date,
+        HttpContext http,
+        IQueryHandler<GetStudentScheduleQuery, StudentScheduleDto> handler)
+    {
+        if (!TryGetStudentId(http, out var studentId))
+            return UnauthorizedProblem(http);
+
+        var result = await handler.ExecuteAsync(
+            new GetStudentScheduleQuery(studentId, date),
+            http.RequestAborted);
+        return Results.Ok(result);
+    }
+
+    private static async Task<IResult> GetMyWorkoutHistory(
+        HttpContext http,
+        IQueryHandler<GetWorkoutHistoryQuery, List<WorkoutHistoryEntryDto>> handler)
+    {
+        if (!TryGetStudentId(http, out var studentId))
+            return UnauthorizedProblem(http);
+
+        var result = await handler.ExecuteAsync(
+            new GetWorkoutHistoryQuery(studentId),
+            http.RequestAborted);
+        return Results.Ok(result);
+    }
+
+    private static async Task<IResult> GetWorkoutExecution(
+        Guid planEnrollmentId,
+        Guid workoutId,
+        HttpContext http,
+        IQueryHandler<GetWorkoutExecutionQuery, WorkoutExecutionDto?> handler)
+    {
+        if (!TryGetStudentId(http, out var studentId))
+            return UnauthorizedProblem(http);
+
+        var result = await handler.ExecuteAsync(
+            new GetWorkoutExecutionQuery(studentId, planEnrollmentId, workoutId),
+            http.RequestAborted);
+
+        return result is null
+            ? Results.Problem(
+                title: "Workout not found",
+                detail: "The workout is not available for an active enrollment.",
+                instance: http.Request.Path,
+                statusCode: StatusCodes.Status404NotFound)
+            : Results.Ok(result);
+    }
+
+    private static async Task<IResult> CompleteWorkout(
+        Guid planEnrollmentId,
+        Guid workoutId,
+        CompleteWorkoutRequest request,
+        HttpContext http,
+        ICommandHandler<LogWorkoutCompletionCommand, WorkoutLogEntryDto> handler)
+    {
+        if (!TryGetStudentId(http, out var studentId))
+            return UnauthorizedProblem(http);
+
+        try
+        {
+            var result = await handler.ExecuteAsync(
+                new LogWorkoutCompletionCommand(
+                    studentId,
+                    workoutId,
+                    planEnrollmentId,
+                    request.LoggedSets,
+                    request.Notes,
+                    request.CompletedAt,
+                    request.OperationId,
+                    request.ScheduledDate),
+                http.RequestAborted);
+            return Results.Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequestProblem(http, ex.Message);
+        }
+        catch (InvalidOperationException)
+        {
+            return ForbiddenProblem(http);
+        }
+    }
+
+    private static async Task<IResult> MarkWorkoutMissed(
+        Guid planEnrollmentId,
+        Guid workoutId,
+        MarkWorkoutMissedRequest request,
+        HttpContext http,
+        ICommandHandler<MarkWorkoutMissedCommand, WorkoutLogEntryDto> handler)
+    {
+        if (!TryGetStudentId(http, out var studentId))
+            return UnauthorizedProblem(http);
+
+        try
+        {
+            var result = await handler.ExecuteAsync(
+                new MarkWorkoutMissedCommand(
+                    studentId,
+                    planEnrollmentId,
+                    workoutId,
+                    request.Reason,
+                    request.Notes,
+                    request.OperationId,
+                    request.ScheduledDate),
+                http.RequestAborted);
+            return Results.Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequestProblem(http, ex.Message);
+        }
+        catch (InvalidOperationException)
+        {
+            return ForbiddenProblem(http);
+        }
+    }
+
+    private static async Task<IResult> SubmitWorkoutFeedback(
+        Guid workoutLogEntryId,
+        SubmitWorkoutFeedbackRequest request,
+        HttpContext http,
+        ICommandHandler<SubmitWorkoutFeedbackCommand, WorkoutFeedbackDto> handler)
+    {
+        if (!TryGetStudentId(http, out var studentId))
+            return UnauthorizedProblem(http);
+
+        try
+        {
+            var result = await handler.ExecuteAsync(
+                new SubmitWorkoutFeedbackCommand(
+                    studentId,
+                    workoutLogEntryId,
+                    request.DifficultyRating,
+                    request.Comment),
+                http.RequestAborted);
+            return Results.Created(
+                $"/api/v1/my/workout-logs/{workoutLogEntryId}/feedback",
+                result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequestProblem(http, ex.Message);
+        }
+        catch (InvalidOperationException)
+        {
+            return ForbiddenProblem(http);
+        }
     }
 
     private static async Task<IResult> GetStudentDetails(
@@ -48,8 +236,75 @@ public static class StudentEndpoints
         var result = await handler.ExecuteAsync(
             new GetStudentQuery(studentId), http.RequestAborted);
 
-        return result == null
-            ? Results.NotFound()
+        return result is null
+            ? Results.Problem(
+                title: "Student not found",
+                instance: http.Request.Path,
+                statusCode: StatusCodes.Status404NotFound)
             : Results.Ok(result);
     }
+
+    private static bool TryGetStudentId(HttpContext http, out Guid studentId) =>
+        Guid.TryParse(http.User.FindFirst("sub")?.Value, out studentId);
+
+    private static IResult UnauthorizedProblem(HttpContext http) => Results.Problem(
+        title: "Authentication required",
+        instance: http.Request.Path,
+        statusCode: StatusCodes.Status401Unauthorized);
+
+    private static IResult BadRequestProblem(HttpContext http, string detail) => Results.Problem(
+        title: "Invalid workout log request",
+        detail: detail,
+        instance: http.Request.Path,
+        statusCode: StatusCodes.Status400BadRequest);
+
+    private static IResult ForbiddenProblem(HttpContext http) => Results.Problem(
+        title: "Workout access denied",
+        detail: "The requested workout operation is not permitted for this student.",
+        instance: http.Request.Path,
+        statusCode: StatusCodes.Status403Forbidden);
 }
+
+public sealed record CompleteWorkoutRequest(
+    [Required, MinLength(1)] List<LoggedSetInput> LoggedSets,
+    [StringLength(1000)] string? Notes,
+    DateTime? CompletedAt,
+    Guid OperationId,
+    DateOnly ScheduledDate) : IValidatableObject
+{
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (OperationId == Guid.Empty)
+            yield return new ValidationResult("An operation id is required.", [nameof(OperationId)]);
+
+        if (ScheduledDate == default)
+            yield return new ValidationResult("A scheduled date is required.", [nameof(ScheduledDate)]);
+
+        if (CompletedAt is { } completedAt)
+        {
+            if (completedAt.Kind != DateTimeKind.Utc)
+                yield return new ValidationResult("CompletedAt must be UTC.", [nameof(CompletedAt)]);
+            else if (completedAt > DateTime.UtcNow)
+                yield return new ValidationResult("CompletedAt cannot be in the future.", [nameof(CompletedAt)]);
+        }
+    }
+}
+
+public sealed record MarkWorkoutMissedRequest(
+    [StringLength(500)] string? Reason,
+    [StringLength(1000)] string? Notes,
+    Guid OperationId,
+    DateOnly ScheduledDate) : IValidatableObject
+{
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (OperationId == Guid.Empty)
+            yield return new ValidationResult("An operation id is required.", [nameof(OperationId)]);
+        if (ScheduledDate == default)
+            yield return new ValidationResult("A scheduled date is required.", [nameof(ScheduledDate)]);
+    }
+}
+
+public sealed record SubmitWorkoutFeedbackRequest(
+    [Range(1, 5)] int DifficultyRating,
+    [StringLength(500)] string? Comment);
