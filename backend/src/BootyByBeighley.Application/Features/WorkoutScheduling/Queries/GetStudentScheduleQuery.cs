@@ -18,7 +18,9 @@ public sealed class GetStudentScheduleQueryHandler(
         CancellationToken ct)
     {
         var enrollments = (await enrollmentRepository.GetByStudentIdAsync(query.StudentId, ct))
-            .Where(enrollment => enrollment.Status == PlanEnrollmentStatus.Active)
+            .Where(enrollment =>
+                enrollment.Status == PlanEnrollmentStatus.Active &&
+                DateOnly.FromDateTime(enrollment.PlannedEndDate) >= query.LocalDate)
             .ToList();
         var logs = await logRepository.GetByStudentIdAsync(query.StudentId, ct);
         var candidates = new List<ScheduledWorkoutCandidate>();
@@ -34,9 +36,13 @@ public sealed class GetStudentScheduleQueryHandler(
                 continue;
 
             var todayIndex = enrollment.GetScheduledWorkoutIndex(query.LocalDate, orderedWorkouts.Count);
-            var scheduledDate = todayIndex is not null
+            var nextTrainingDate = todayIndex is not null
                 ? query.LocalDate
                 : enrollment.GetNextTrainingDate(query.LocalDate.AddDays(1));
+            if (nextTrainingDate is null)
+                continue;
+
+            var scheduledDate = nextTrainingDate.Value;
             var workoutIndex = todayIndex ?? enrollment.GetScheduledWorkoutIndex(
                 scheduledDate,
                 orderedWorkouts.Count)!.Value;

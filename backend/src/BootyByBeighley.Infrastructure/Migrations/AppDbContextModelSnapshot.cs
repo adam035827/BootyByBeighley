@@ -176,6 +176,12 @@ namespace BootyByBeighley.Infrastructure.Migrations
                     b.Property<Guid>("WorkoutPlanId")
                         .HasColumnType("uuid");
 
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Status");
@@ -185,7 +191,8 @@ namespace BootyByBeighley.Infrastructure.Migrations
                     b.HasIndex("WorkoutPlanId");
 
                     b.HasIndex("UserId", "WorkoutPlanId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 1");
 
                     b.ToTable("PlanEnrollments");
                 });

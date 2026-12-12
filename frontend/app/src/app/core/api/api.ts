@@ -1777,6 +1777,18 @@ export class PlanEnrollmentClient {
             result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
             return throwException("Bad Request", status, _responseText, _headers, result400);
             }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
         } else if (status !== 200 && status !== 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             return throwException("An unexpected server error occurred.", status, _responseText, _headers);
@@ -1788,7 +1800,7 @@ export class PlanEnrollmentClient {
     /**
      * @return OK
      */
-    getStudentPlanEnrollments(studentId: string): Observable<StudentPlanDto[]> {
+    getStudentPlanEnrollments(studentId: string): Observable<StudentPlanEnrollmentDto[]> {
         let url_ = this.baseUrl + "/api/v1/plan-enrollments/students/{studentId}";
         if (studentId === undefined || studentId === null)
             throw new Error("The parameter 'studentId' must be defined.");
@@ -1810,14 +1822,14 @@ export class PlanEnrollmentClient {
                 try {
                     return this.processGetStudentPlanEnrollments(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<StudentPlanDto[]>;
+                    return _observableThrow(e) as any as Observable<StudentPlanEnrollmentDto[]>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<StudentPlanDto[]>;
+                return _observableThrow(response_) as any as Observable<StudentPlanEnrollmentDto[]>;
         }));
     }
 
-    protected processGetStudentPlanEnrollments(response: HttpResponseBase): Observable<StudentPlanDto[]> {
+    protected processGetStudentPlanEnrollments(response: HttpResponseBase): Observable<StudentPlanEnrollmentDto[]> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -1827,8 +1839,26 @@ export class PlanEnrollmentClient {
         if (status === 200) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result200: any = null;
-            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as StudentPlanDto[];
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as StudentPlanEnrollmentDto[];
             return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
             }));
         } else if (status !== 200 && status !== 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -1983,6 +2013,7 @@ export interface EnrollStudentToPlanCommand {
     studentId: string;
     workoutPlanId: string;
     selectedTrainingDays: number[];
+    startDate: string;
 
     [key: string]: any;
 }
@@ -2055,6 +2086,9 @@ export interface PlanEnrollmentDto {
     id: string;
     studentId: string;
     planId: string;
+    startDate: string;
+    endDate: string;
+    selectedTrainingDays: number[];
     status: string;
 
     [key: string]: any;
@@ -2108,6 +2142,17 @@ export interface ScheduledWorkoutDto {
     [key: string]: any;
 }
 
+export interface StudentActiveEnrollmentDto {
+    enrollmentId: string;
+    planId: string;
+    planName: string;
+    startDate: string;
+    endDate: string;
+    selectedTrainingDays: number[];
+
+    [key: string]: any;
+}
+
 export interface StudentDetailsDto {
     id: string;
     email: string;
@@ -2130,6 +2175,18 @@ export interface StudentPlanDto {
     [key: string]: any;
 }
 
+export interface StudentPlanEnrollmentDto {
+    enrollmentId: string;
+    planId: string;
+    planName: string;
+    startDate: string;
+    endDate: string;
+    selectedTrainingDays: number[];
+    status: string;
+
+    [key: string]: any;
+}
+
 export interface StudentProgressDto {
     workoutsCompleted: number;
     workoutsMissed: number;
@@ -2147,6 +2204,7 @@ export interface StudentRosterItemDto {
     lastWorkoutDate: string | null;
     hasPendingFeedback: boolean;
     hasUnreadPrs: boolean;
+    activeEnrollments: StudentActiveEnrollmentDto[];
 
     [key: string]: any;
 }

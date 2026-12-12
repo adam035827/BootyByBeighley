@@ -145,7 +145,7 @@ public sealed class WorkoutLoggingTests
         var operationId = Guid.NewGuid();
         var context = CreatePublishedWorkoutContext(studentId, 1);
         var scheduledDate = context.Enrollment.GetNextTrainingDate(
-            DateOnly.FromDateTime(DateTime.UtcNow));
+            DateOnly.FromDateTime(DateTime.UtcNow))!.Value;
         var existing = WorkoutLogEntry.CreateMissed(
             studentId,
             context.Workout.Id,
@@ -394,7 +394,7 @@ public sealed class WorkoutLoggingTests
             null,
             completedAt,
             Guid.NewGuid(),
-            context.Enrollment.GetNextTrainingDate(DateOnly.FromDateTime(DateTime.UtcNow)));
+            context.Enrollment.GetNextTrainingDate(DateOnly.FromDateTime(DateTime.UtcNow))!.Value);
     }
 
     private static WorkoutLogEntry CreateCompletedLog(Guid studentId)

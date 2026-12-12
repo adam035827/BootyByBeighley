@@ -51,6 +51,7 @@ public static class DependencyInjection
 
         // Plan Enrollment Queries
         services.AddScoped<IQueryHandler<GetStudentPlansQuery, List<StudentPlanDto>>, GetStudentPlansQueryHandler>();
+        services.AddScoped<IQueryHandler<GetStudentPlanEnrollmentsQuery, List<StudentPlanEnrollmentDto>>, GetStudentPlanEnrollmentsQueryHandler>();
 
         // Workout Logging Commands
         services.AddScoped<ICommandHandler<LogWorkoutCompletionCommand, WorkoutLogEntryDto>, LogWorkoutCompletionCommandHandler>();

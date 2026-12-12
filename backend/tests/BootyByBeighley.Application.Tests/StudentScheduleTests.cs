@@ -99,6 +99,70 @@ public sealed class StudentScheduleTests
     }
 
     [Fact]
+    public async Task Schedule__GivenExpiredEnrollment__ReturnsNoWorkouts()
+    {
+        var studentId = Guid.NewGuid();
+        var plan = CreatePlan("Strength", "Lower Body");
+        var enrollment = PlanEnrollment.Create(
+            studentId,
+            plan.Id,
+            [DayOfWeek.Monday],
+            1,
+            new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc));
+        var enrollmentRepository = Substitute.For<IPlanEnrollmentRepository>();
+        enrollmentRepository.GetByStudentIdAsync(studentId, Arg.Any<CancellationToken>())
+            .Returns([enrollment]);
+        var planRepository = Substitute.For<IWorkoutPlanRepository>();
+        var logRepository = Substitute.For<IWorkoutLogRepository>();
+        logRepository.GetByStudentIdAsync(studentId, Arg.Any<CancellationToken>()).Returns([]);
+        var handler = new GetStudentScheduleQueryHandler(
+            enrollmentRepository,
+            planRepository,
+            logRepository);
+
+        var result = await handler.ExecuteAsync(
+            new GetStudentScheduleQuery(studentId, new DateOnly(2026, 12, 9)),
+            CancellationToken.None);
+
+        Assert.False(result.HasWorkoutToday);
+        Assert.Empty(result.Workouts);
+        await planRepository.DidNotReceive()
+            .GetByIdWithWorkoutsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Schedule__GivenNoRemainingTrainingDayInWindow__ReturnsNoCandidate()
+    {
+        var studentId = Guid.NewGuid();
+        var plan = CreatePlan("Strength", "Lower Body");
+        var enrollment = PlanEnrollment.Create(
+            studentId,
+            plan.Id,
+            [DayOfWeek.Tuesday],
+            1,
+            new DateTime(2026, 12, 7, 0, 0, 0, DateTimeKind.Utc));
+        var enrollmentRepository = Substitute.For<IPlanEnrollmentRepository>();
+        enrollmentRepository.GetByStudentIdAsync(studentId, Arg.Any<CancellationToken>())
+            .Returns([enrollment]);
+        var planRepository = Substitute.For<IWorkoutPlanRepository>();
+        planRepository.GetByIdWithWorkoutsAsync(plan.Id, Arg.Any<CancellationToken>()).Returns(plan);
+        var logRepository = Substitute.For<IWorkoutLogRepository>();
+        logRepository.GetByStudentIdAsync(studentId, Arg.Any<CancellationToken>()).Returns([]);
+        var handler = new GetStudentScheduleQueryHandler(
+            enrollmentRepository,
+            planRepository,
+            logRepository);
+
+        var result = await handler.ExecuteAsync(
+            new GetStudentScheduleQuery(studentId, new DateOnly(2026, 12, 9)),
+            CancellationToken.None);
+
+        Assert.False(result.HasWorkoutToday);
+        Assert.Empty(result.Workouts);
+        Assert.Null(enrollment.GetNextTrainingDate(new DateOnly(2026, 12, 9)));
+    }
+
+    [Fact]
     public void Enrollment__GivenRecurringTrainingDays__CyclesOrderedWorkoutIndex()
     {
         var enrollment = PlanEnrollment.Create(

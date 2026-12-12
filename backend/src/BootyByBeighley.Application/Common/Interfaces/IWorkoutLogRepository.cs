@@ -34,4 +34,5 @@ public interface IWorkoutLogRepository
     Task<int> CountMissedByStudentAsync(Guid studentId, CancellationToken ct);
     Task<WorkoutLogEntry?> GetLastLogForStudentAsync(Guid studentId, CancellationToken ct);
     Task<List<WorkoutLogEntry>> GetRecentCompletedLogsAsync(DateTime since, CancellationToken ct);
+    Task<bool> HasLogsForEnrollmentAsync(Guid planEnrollmentId, CancellationToken ct);
 }

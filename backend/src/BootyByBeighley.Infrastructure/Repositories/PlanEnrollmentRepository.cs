@@ -1,5 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using BootyByBeighley.Application.Common.Exceptions;
 using BootyByBeighley.Application.Common.Interfaces;
+using BootyByBeighley.Domain;
 using BootyByBeighley.Domain.PlanEnrollments;
 using BootyByBeighley.Infrastructure.Persistence;
 
@@ -10,23 +13,75 @@ internal sealed class PlanEnrollmentRepository(AppDbContext context) : IPlanEnro
     public async Task AddAsync(PlanEnrollment enrollment, CancellationToken ct)
     {
         context.PlanEnrollments.Add(enrollment);
-        await context.SaveChangesAsync(ct);
+        try
+        {
+            await context.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException exception)
+            when (exception.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation,
+                ConstraintName: "IX_PlanEnrollments_UserId_WorkoutPlanId"
+            })
+        {
+            throw new InvalidOperationException(
+                "An active assignment already exists for this student and plan.",
+                exception);
+        }
     }
 
     public async Task UpdateAsync(PlanEnrollment enrollment, CancellationToken ct)
     {
         context.PlanEnrollments.Update(enrollment);
-        await context.SaveChangesAsync(ct);
-    }
-
-    public async Task DeleteAsync(Guid id, CancellationToken ct)
-    {
-        var enrollment = await context.PlanEnrollments.FindAsync(new object[] { id }, cancellationToken: ct);
-        if (enrollment != null)
+        try
         {
-            context.PlanEnrollments.Remove(enrollment);
             await context.SaveChangesAsync(ct);
         }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            throw CreateConcurrencyConflict(exception);
+        }
+    }
+
+    public async Task ReplaceActiveAssignmentAsync(
+        PlanEnrollment existing,
+        PlanEnrollment replacement,
+        CancellationToken ct)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync(ct);
+        try
+        {
+            context.PlanEnrollments.Update(existing);
+            await context.SaveChangesAsync(ct);
+            context.PlanEnrollments.Add(replacement);
+            await context.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            await transaction.RollbackAsync(ct);
+            throw CreateConcurrencyConflict(exception);
+        }
+        catch (DbUpdateException exception)
+            when (exception.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation,
+                ConstraintName: "IX_PlanEnrollments_UserId_WorkoutPlanId"
+            })
+        {
+            await transaction.RollbackAsync(ct);
+            throw new PlanEnrollmentConflictException(
+                "An active assignment already exists for this student and plan.",
+                exception);
+        }
+    }
+
+    private static PlanEnrollmentConflictException CreateConcurrencyConflict(
+        DbUpdateConcurrencyException exception)
+    {
+        return new PlanEnrollmentConflictException(
+            "The plan enrollment changed before this assignment could be saved. Reload and try again.",
+            exception);
     }
 
     public async Task<PlanEnrollment?> GetByIdAsync(Guid id, CancellationToken ct)
@@ -41,16 +96,20 @@ internal sealed class PlanEnrollmentRepository(AppDbContext context) : IPlanEnro
             .ToListAsync(ct);
     }
 
-    public async Task<PlanEnrollment?> GetByStudentAndPlanAsync(Guid studentId, Guid planId, CancellationToken ct)
+    public async Task<PlanEnrollment?> GetActiveByStudentAndPlanAsync(Guid studentId, Guid planId, CancellationToken ct)
     {
         return await context.PlanEnrollments
-            .FirstOrDefaultAsync(e => e.UserId == studentId && e.WorkoutPlanId == planId, ct);
+            .FirstOrDefaultAsync(
+                e => e.UserId == studentId &&
+                     e.WorkoutPlanId == planId &&
+                     e.Status == PlanEnrollmentStatus.Active,
+                ct);
     }
 
     public async Task<int> GetEnrolledCountByPlanAsync(Guid planId, CancellationToken ct)
     {
         return await context.PlanEnrollments
-            .Where(e => e.WorkoutPlanId == planId)
+            .Where(e => e.WorkoutPlanId == planId && e.Status == PlanEnrollmentStatus.Active)
             .CountAsync(ct);
     }
 }

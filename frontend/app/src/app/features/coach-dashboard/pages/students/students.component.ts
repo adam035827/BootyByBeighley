@@ -1,6 +1,22 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { StudentRosterItemDto, StudentsClient } from '../../../../core/api/api';
+import {
+  Coach_DashboardClient,
+  EnrollStudentToPlanCommand,
+  PlanEnrollmentClient,
+  StudentActiveEnrollmentDto,
+  StudentRosterItemDto,
+  StudentsClient,
+  WorkoutPlanItemDto,
+} from '../../../../core/api/api';
 import { ErrorService } from '../../../../core/services/error.service';
 
 @Component({
@@ -8,19 +24,68 @@ import { ErrorService } from '../../../../core/services/error.service';
   standalone: true,
   imports: [],
   templateUrl: './students.component.html',
-  styleUrl: './students.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StudentsComponent implements OnInit {
   private readonly studentsClient = inject(StudentsClient);
+  private readonly coachDashboardClient = inject(Coach_DashboardClient);
+  private readonly planEnrollmentClient = inject(PlanEnrollmentClient);
   private readonly errorService = inject(ErrorService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly students = signal<StudentRosterItemDto[]>([]);
+  readonly publishedPlans = signal<WorkoutPlanItemDto[]>([]);
   readonly isLoading = signal(true);
+  readonly arePlansLoading = signal(true);
   readonly error = signal<string | null>(null);
+  readonly plansError = signal<string | null>(null);
+  readonly assignmentStudentId = signal<string | null>(null);
+  readonly selectedPlanId = signal('');
+  readonly startDate = signal(this.todayString());
+  readonly selectedTrainingDays = signal<number[]>([]);
+  readonly isSaving = signal(false);
+  readonly saveError = signal<string | null>(null);
+  readonly successMessage = signal<string | null>(null);
+  readonly today = this.todayString();
+  readonly weekdays = [
+    { value: 1, short: 'Mon', name: 'Monday' },
+    { value: 2, short: 'Tue', name: 'Tuesday' },
+    { value: 3, short: 'Wed', name: 'Wednesday' },
+    { value: 4, short: 'Thu', name: 'Thursday' },
+    { value: 5, short: 'Fri', name: 'Friday' },
+    { value: 6, short: 'Sat', name: 'Saturday' },
+    { value: 0, short: 'Sun', name: 'Sunday' },
+  ];
+
+  readonly selectedPlan = computed(() =>
+    this.publishedPlans().find(plan => plan.id === this.selectedPlanId()) ?? null,
+  );
+  readonly activeEnrollment = computed(() =>
+    this.assignmentStudent()
+      ?.activeEnrollments.find(enrollment => enrollment.planId === this.selectedPlanId()) ?? null,
+  );
+  readonly assignmentActionLabel = computed(() =>
+    this.activeEnrollment() ? 'Update assignment' : 'Assign plan',
+  );
+  readonly canSaveAssignment = computed(() => {
+    const plan = this.selectedPlan();
+    const selectedDays = this.selectedTrainingDays();
+    return !!plan
+      && this.assignmentStudentId() !== null
+      && this.startDate() >= this.today
+      && selectedDays.length === plan.trainingFrequencyDaysPerWeek
+      && new Set(selectedDays).size === plan.trainingFrequencyDaysPerWeek
+      && !this.isSaving();
+  });
 
   ngOnInit(): void {
+    this.loadRoster();
+    this.loadPublishedPlans();
+  }
+
+  loadRoster(): void {
+    this.isLoading.set(true);
+    this.error.set(null);
     this.studentsClient.getStudentsRoster()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -35,6 +100,144 @@ export class StudentsComponent implements OnInit {
       });
   }
 
+  loadPublishedPlans(): void {
+    this.arePlansLoading.set(true);
+    this.plansError.set(null);
+    this.coachDashboardClient.getCoachWorkoutPlans()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: plans => {
+          this.publishedPlans.set(plans.filter(plan => plan.isPublished));
+          this.arePlansLoading.set(false);
+        },
+        error: error => {
+          this.plansError.set(`Failed to load plans: ${this.errorService.extractMessage(error)}`);
+          this.arePlansLoading.set(false);
+        },
+      });
+  }
+
+  openAssignment(student: StudentRosterItemDto): void {
+    if (this.assignmentStudentId() === student.id) {
+      this.closeAssignment();
+      return;
+    }
+
+    this.assignmentStudentId.set(student.id);
+    this.selectedPlanId.set('');
+    this.startDate.set(this.today);
+    this.selectedTrainingDays.set([]);
+    this.saveError.set(null);
+    this.successMessage.set(null);
+  }
+
+  closeAssignment(): void {
+    if (this.isSaving()) return;
+    this.assignmentStudentId.set(null);
+    this.saveError.set(null);
+  }
+
+  onPlanChanged(event: Event): void {
+    const planId = (event.target as HTMLSelectElement).value;
+    this.selectedPlanId.set(planId);
+    this.saveError.set(null);
+
+    const enrollment = this.assignmentStudent()
+      ?.activeEnrollments.find(item => item.planId === planId);
+    if (enrollment) {
+      const existingStartDate = enrollment.startDate.slice(0, 10);
+      this.startDate.set(existingStartDate < this.today ? this.today : existingStartDate);
+      this.selectedTrainingDays.set([...enrollment.selectedTrainingDays]);
+      return;
+    }
+
+    this.startDate.set(this.today);
+    this.selectedTrainingDays.set([]);
+  }
+
+  onStartDateChanged(event: Event): void {
+    this.startDate.set((event.target as HTMLInputElement).value);
+    this.saveError.set(null);
+  }
+
+  toggleTrainingDay(day: number, event: Event): void {
+    const isSelected = (event.target as HTMLInputElement).checked;
+    this.selectedTrainingDays.update(days =>
+      isSelected
+        ? [...new Set([...days, day])]
+        : days.filter(selectedDay => selectedDay !== day),
+    );
+    this.saveError.set(null);
+  }
+
+  saveAssignment(student: StudentRosterItemDto): void {
+    const plan = this.selectedPlan();
+    if (!plan || !this.canSaveAssignment()) return;
+
+    const isUpdate = this.activeEnrollment() !== null;
+    const command: EnrollStudentToPlanCommand = {
+      studentId: student.id,
+      workoutPlanId: plan.id,
+      selectedTrainingDays: [...this.selectedTrainingDays()].sort((a, b) => a - b),
+      startDate: this.startDate(),
+    };
+
+    this.isSaving.set(true);
+    this.saveError.set(null);
+    this.planEnrollmentClient.enrollStudentToPlan(command)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: enrollment => {
+          this.students.update(students => students.map(item => {
+            if (item.id !== student.id) return item;
+
+            const activeEnrollment: StudentActiveEnrollmentDto = {
+              enrollmentId: enrollment.id,
+              planId: enrollment.planId,
+              planName: plan.name,
+              startDate: enrollment.startDate,
+              endDate: enrollment.endDate,
+              selectedTrainingDays: [...enrollment.selectedTrainingDays],
+            };
+            const activeEnrollments = [
+              ...item.activeEnrollments.filter(existing => existing.planId !== enrollment.planId),
+              activeEnrollment,
+            ];
+
+            return {
+              ...item,
+              activeEnrollments,
+              activePlanCount: activeEnrollments.length,
+            };
+          }));
+          this.isSaving.set(false);
+          this.assignmentStudentId.set(null);
+          this.successMessage.set(
+            `${plan.name} ${isUpdate ? 'updated' : 'assigned'} for ${student.firstName} ${student.lastName}.`,
+          );
+        },
+        error: error => {
+          this.saveError.set(this.errorService.extractMessage(error));
+          this.isSaving.set(false);
+        },
+      });
+  }
+
+  getTrainingDaysDisplay(days: number[]): string {
+    return this.weekdays
+      .filter(day => days.includes(day.value))
+      .map(day => day.short)
+      .join(', ');
+  }
+
+  formatEnrollmentDate(date: string): string {
+    return new Date(`${date.slice(0, 10)}T00:00:00`).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+  }
+
   getLastWorkoutDisplay(date: string | null): string {
     if (!date) return 'Never';
     const d = new Date(date);
@@ -46,5 +249,16 @@ export class StudentsComponent implements OnInit {
     if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
 
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  private assignmentStudent(): StudentRosterItemDto | null {
+    return this.students().find(student => student.id === this.assignmentStudentId()) ?? null;
+  }
+
+  private todayString(): string {
+    const today = new Date();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    return `${today.getFullYear()}-${month}-${day}`;
   }
 }

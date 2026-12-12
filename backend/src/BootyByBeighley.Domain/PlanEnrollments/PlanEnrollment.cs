@@ -84,7 +84,10 @@ public class PlanEnrollment : Entity
 
         var trainingDays = GetSelectedTrainingDays().ToHashSet();
         var startDate = DateOnly.FromDateTime(StartDate);
-        if (scheduledDate < startDate || !trainingDays.Contains(scheduledDate.DayOfWeek))
+        var plannedEndDate = DateOnly.FromDateTime(PlannedEndDate);
+        if (scheduledDate < startDate ||
+            scheduledDate > plannedEndDate ||
+            !trainingDays.Contains(scheduledDate.DayOfWeek))
             return null;
 
         var occurrenceCount = 0;
@@ -97,18 +100,54 @@ public class PlanEnrollment : Entity
         return (occurrenceCount - 1) % workoutCount;
     }
 
-    public DateOnly GetNextTrainingDate(DateOnly fromDate)
+    public DateOnly? GetNextTrainingDate(DateOnly fromDate)
     {
         var trainingDays = GetSelectedTrainingDays().ToHashSet();
         if (trainingDays.Count == 0)
             throw new InvalidOperationException("The plan enrollment has no selected training days.");
 
         var startDate = DateOnly.FromDateTime(StartDate);
+        var plannedEndDate = DateOnly.FromDateTime(PlannedEndDate);
         var candidate = fromDate < startDate ? startDate : fromDate;
-        while (!trainingDays.Contains(candidate.DayOfWeek))
+        while (candidate <= plannedEndDate && !trainingDays.Contains(candidate.DayOfWeek))
             candidate = candidate.AddDays(1);
 
-        return candidate;
+        return candidate <= plannedEndDate ? candidate : null;
+    }
+
+    public bool HasSameSchedule(
+        IReadOnlyCollection<DayOfWeek> selectedTrainingDays,
+        int durationWeeks,
+        DateTime startDate)
+    {
+        if (durationWeeks < 1)
+            throw new ArgumentOutOfRangeException(nameof(durationWeeks));
+
+        var selectedDays = GetSelectedTrainingDays();
+        return StartDate == startDate &&
+               PlannedEndDate == startDate.AddDays(durationWeeks * 7) &&
+               selectedDays.Count == selectedTrainingDays.Count &&
+               selectedDays.ToHashSet().SetEquals(selectedTrainingDays);
+    }
+
+    public void Revise(
+        IReadOnlyCollection<DayOfWeek> selectedTrainingDays,
+        int durationWeeks,
+        DateTime startDate)
+    {
+        if (Status != PlanEnrollmentStatus.Active)
+            throw new InvalidOperationException("Only an active plan enrollment can be revised.");
+        if (selectedTrainingDays.Count == 0)
+            throw new ArgumentException("SelectedTrainingDays cannot be empty", nameof(selectedTrainingDays));
+        if (durationWeeks < 1)
+            throw new ArgumentException("DurationWeeks must be positive", nameof(durationWeeks));
+        if (startDate.Kind != DateTimeKind.Utc)
+            throw new ArgumentException("StartDate must be UTC", nameof(startDate));
+
+        SelectedTrainingDays = JsonSerializer.Serialize(selectedTrainingDays);
+        StartDate = startDate;
+        PlannedEndDate = startDate.AddDays(durationWeeks * 7);
+        CompletedAt = null;
     }
 
     public void Complete()

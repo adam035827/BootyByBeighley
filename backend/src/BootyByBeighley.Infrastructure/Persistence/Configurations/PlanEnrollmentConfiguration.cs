@@ -33,6 +33,11 @@ internal sealed class PlanEnrollmentConfiguration : IEntityTypeConfiguration<Pla
             .IsRequired()
             .HasConversion<int>();
 
+        builder.Property<uint>("xmin")
+            .HasColumnName("xmin")
+            .HasColumnType("xid")
+            .IsRowVersion();
+
         // Foreign keys
         builder.HasOne<Domain.Users.User>()
             .WithMany()
@@ -47,8 +52,10 @@ internal sealed class PlanEnrollmentConfiguration : IEntityTypeConfiguration<Pla
         // Indexes
         builder.HasIndex(pe => pe.UserId);
         builder.HasIndex(pe => pe.WorkoutPlanId);
+        // A student may have historical re-enrollments, but only one active assignment per plan.
         builder.HasIndex(pe => new { pe.UserId, pe.WorkoutPlanId })
-            .IsUnique();
+            .IsUnique()
+            .HasFilter("\"Status\" = 1");
         builder.HasIndex(pe => pe.Status);
     }
 }

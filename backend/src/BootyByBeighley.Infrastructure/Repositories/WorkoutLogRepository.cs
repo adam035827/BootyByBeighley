@@ -226,4 +226,10 @@ internal sealed class WorkoutLogRepository(AppDbContext context) : IWorkoutLogRe
             .OrderByDescending(e => e.CompletedAt)
             .ToListAsync(ct);
     }
+
+    public async Task<bool> HasLogsForEnrollmentAsync(Guid planEnrollmentId, CancellationToken ct)
+    {
+        return await context.WorkoutLogEntries
+            .AnyAsync(entry => entry.PlanEnrollmentId == planEnrollmentId, ct);
+    }
 }

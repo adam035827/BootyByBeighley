@@ -1,58 +1,193 @@
 <div class="students">
-  <div class="students__header">
+  <header class="students__header">
     <h1 class="students__title">Students</h1>
-    <p class="students__subtitle subtitle">Manage your student roster and their progress</p>
-  </div>
+    <p class="students__subtitle subtitle">Manage plans and recent progress</p>
+  </header>
+
+  @if (successMessage()) {
+    <p class="students__success" role="status">{{ successMessage() }}</p>
+  }
 
   <div class="students__content">
-    @if(isLoading()) {
-      <div class="students__loading">
+    @if (isLoading()) {
+      <div class="students__loading" aria-live="polite">
         <p>Loading students...</p>
       </div>
     }
 
-    @if(error() && !isLoading()) {
-      <div class="students__error">
+    @if (error() && !isLoading()) {
+      <div class="students__error" role="alert">
         <p>{{ error() }}</p>
+        <button type="button" class="button button--secondary" (click)="loadRoster()">
+          Try again
+        </button>
       </div>
     }
 
-    @if(!isLoading() && !error() && students().length === 0) {
+    @if (!isLoading() && !error() && students().length === 0) {
       <div class="students__empty">
         <p>No students enrolled yet.</p>
       </div>
     }
 
-    @if(!isLoading() && !error() && students().length > 0) {
+    @if (!isLoading() && !error() && students().length > 0) {
       <div class="students__list">
         @for (student of students(); track student.id) {
-          <div class="student-card">
+          <article class="student-card" [class.student-card--expanded]="assignmentStudentId() === student.id">
             <div class="student-card__header">
               <div class="student-card__name">
-                <h3 class="student-card__title">{{ student.firstName }} {{ student.lastName }}</h3>
+                <h2 class="student-card__title">{{ student.firstName }} {{ student.lastName }}</h2>
                 <p class="student-card__email">{{ student.email }}</p>
               </div>
               <div class="student-card__status">
-                @if(student.hasPendingFeedback) {
-                  <span class="badge badge--feedback">📝 Feedback</span>
+                @if (student.hasPendingFeedback) {
+                  <span class="badge badge--feedback">Feedback</span>
                 }
-                @if(student.hasUnreadPrs) {
-                  <span class="badge badge--pr">🏆 New PR</span>
+                @if (student.hasUnreadPrs) {
+                  <span class="badge badge--pr">New PR</span>
                 }
               </div>
             </div>
 
             <div class="student-card__stats">
               <div class="stat">
-                <span class="stat__label">Active Plans:</span>
+                <span class="stat__label">Active plans</span>
                 <span class="stat__value">{{ student.activePlanCount }}</span>
               </div>
               <div class="stat">
-                <span class="stat__label">Last Workout:</span>
+                <span class="stat__label">Last workout</span>
                 <span class="stat__value">{{ getLastWorkoutDisplay(student.lastWorkoutDate) }}</span>
               </div>
             </div>
-          </div>
+
+            <section class="student-card__enrollments" aria-label="Active enrollments">
+              <h3>Active plan assignments</h3>
+              @if (student.activeEnrollments.length > 0) {
+                <ul class="enrollment-list">
+                  @for (enrollment of student.activeEnrollments; track enrollment.enrollmentId) {
+                    <li class="enrollment-list__item">
+                      <strong>{{ enrollment.planName }}</strong>
+                      <span>
+                        {{ formatEnrollmentDate(enrollment.startDate) }} -
+                        {{ formatEnrollmentDate(enrollment.endDate) }}
+                      </span>
+                      <span>{{ getTrainingDaysDisplay(enrollment.selectedTrainingDays) }}</span>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="student-card__empty-plans">No active plans.</p>
+              }
+            </section>
+
+            <button
+              type="button"
+              class="student-card__assign-button"
+              [id]="'assign-plan-' + student.id"
+              [attr.aria-expanded]="assignmentStudentId() === student.id"
+              [attr.aria-controls]="'assignment-panel-' + student.id"
+              (click)="openAssignment(student)"
+            >
+              {{ assignmentStudentId() === student.id ? 'Close plan assignment' : 'Assign plan' }}
+            </button>
+
+            @if (assignmentStudentId() === student.id) {
+              <section
+                class="assignment-panel"
+                [id]="'assignment-panel-' + student.id"
+                [attr.aria-labelledby]="'assign-plan-' + student.id"
+              >
+                <h3>Plan assignment</h3>
+
+                @if (arePlansLoading()) {
+                  <p class="assignment-panel__status" aria-live="polite">Loading plans...</p>
+                } @else if (plansError()) {
+                  <p class="assignment-panel__error" role="alert">{{ plansError() }}</p>
+                  <button type="button" class="button button--secondary" (click)="loadPublishedPlans()">
+                    Try again
+                  </button>
+                } @else if (publishedPlans().length === 0) {
+                  <p class="assignment-panel__status">No published plans are available.</p>
+                } @else {
+                  <div class="assignment-panel__field">
+                    <label [for]="'plan-' + student.id">Workout plan</label>
+                    <select
+                      [id]="'plan-' + student.id"
+                      [value]="selectedPlanId()"
+                      [disabled]="isSaving()"
+                      (change)="onPlanChanged($event)"
+                    >
+                      <option value="">Choose a plan</option>
+                      @for (plan of publishedPlans(); track plan.id) {
+                        <option [value]="plan.id">
+                          {{ plan.name }} ({{ plan.trainingFrequencyDaysPerWeek }} days/week)
+                        </option>
+                      }
+                    </select>
+                  </div>
+
+                  @if (selectedPlan(); as plan) {
+                    <div class="assignment-panel__field">
+                      <label [for]="'start-date-' + student.id">Start date</label>
+                      <input
+                        [id]="'start-date-' + student.id"
+                        type="date"
+                        [min]="today"
+                        [value]="startDate()"
+                        [disabled]="isSaving()"
+                        (change)="onStartDateChanged($event)"
+                      />
+                    </div>
+
+                    <fieldset class="assignment-panel__days" [disabled]="isSaving()">
+                      <legend>
+                        Training days
+                        <span>{{ selectedTrainingDays().length }}/{{ plan.trainingFrequencyDaysPerWeek }} selected</span>
+                      </legend>
+                      <div class="weekday-options">
+                        @for (day of weekdays; track day.value) {
+                          <label class="weekday-option" [attr.aria-label]="day.name">
+                            <input
+                              type="checkbox"
+                              [checked]="selectedTrainingDays().includes(day.value)"
+                              (change)="toggleTrainingDay(day.value, $event)"
+                            />
+                            <span>{{ day.short }}</span>
+                          </label>
+                        }
+                      </div>
+                      <p class="assignment-panel__hint">
+                        Select exactly {{ plan.trainingFrequencyDaysPerWeek }} distinct days.
+                      </p>
+                    </fieldset>
+                  }
+
+                  @if (saveError()) {
+                    <p class="assignment-panel__error" role="alert">{{ saveError() }}</p>
+                  }
+
+                  <div class="assignment-panel__actions">
+                    <button
+                      type="button"
+                      class="button button--primary"
+                      [disabled]="!canSaveAssignment()"
+                      (click)="saveAssignment(student)"
+                    >
+                      {{ isSaving() ? 'Saving...' : assignmentActionLabel() }}
+                    </button>
+                    <button
+                      type="button"
+                      class="button button--secondary"
+                      [disabled]="isSaving()"
+                      (click)="closeAssignment()"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                }
+              </section>
+            }
+          </article>
         }
       </div>
     }

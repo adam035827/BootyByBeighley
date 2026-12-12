@@ -8,26 +8,36 @@ public record GetStudentsForCoachQuery : IQuery<List<StudentRosterItemDto>>;
 public sealed class GetStudentsForCoachQueryHandler(
     IUserRepository userRepository,
     IPlanEnrollmentRepository planEnrollmentRepository,
+    IWorkoutPlanRepository workoutPlanRepository,
     IWorkoutLogRepository workoutLogRepository)
     : IQueryHandler<GetStudentsForCoachQuery, List<StudentRosterItemDto>>
 {
     public async Task<List<StudentRosterItemDto>> ExecuteAsync(GetStudentsForCoachQuery query, CancellationToken ct)
     {
-        // Get all students
         var students = await userRepository.GetAllByRoleAsync(UserRole.Student, ct);
-
         var result = new List<StudentRosterItemDto>();
 
         foreach (var student in students)
         {
-            // Get student's active plan enrollments
             var enrollments = await planEnrollmentRepository.GetByStudentIdAsync(student.Id, ct);
-            var activePlans = enrollments
-                .Where(e => e.Status == PlanEnrollmentStatus.Active)
-                .Select(e => e.WorkoutPlanId)
-                .ToList();
+            var activeEnrollments = new List<StudentActiveEnrollmentDto>();
 
-            // Get last workout log entry for this student
+            foreach (var enrollment in enrollments
+                .Where(item => item.Status == PlanEnrollmentStatus.Active))
+            {
+                var plan = await workoutPlanRepository.GetByIdAsync(enrollment.WorkoutPlanId, ct);
+                if (plan is null)
+                    continue;
+
+                activeEnrollments.Add(new StudentActiveEnrollmentDto(
+                    enrollment.Id,
+                    plan.Id,
+                    plan.Name,
+                    enrollment.StartDate,
+                    enrollment.PlannedEndDate,
+                    enrollment.GetSelectedTrainingDays().ToList()));
+            }
+
             var lastWorkout = await workoutLogRepository.GetLastLogForStudentAsync(student.Id, ct);
 
             result.Add(new StudentRosterItemDto(
@@ -35,11 +45,11 @@ public sealed class GetStudentsForCoachQueryHandler(
                 student.Email,
                 student.FirstName,
                 student.LastName,
-                activePlans.Count,
+                activeEnrollments.Count,
                 lastWorkout?.CompletedAt,
-                false, // TODO: Flag for pending feedback
-                false  // TODO: Flag for unread PRs
-            ));
+                false,
+                false,
+                activeEnrollments));
         }
 
         return result.OrderBy(s => s.FirstName).ThenBy(s => s.LastName).ToList();
@@ -54,4 +64,13 @@ public record StudentRosterItemDto(
     int ActivePlanCount,
     DateTime? LastWorkoutDate,
     bool HasPendingFeedback,
-    bool HasUnreadPrs);
+    bool HasUnreadPrs,
+    List<StudentActiveEnrollmentDto> ActiveEnrollments);
+
+public record StudentActiveEnrollmentDto(
+    Guid EnrollmentId,
+    Guid PlanId,
+    string PlanName,
+    DateTime StartDate,
+    DateTime EndDate,
+    List<DayOfWeek> SelectedTrainingDays);

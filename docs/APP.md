@@ -61,7 +61,9 @@ All colors, typography, spacing, and layout are defined as **CSS custom properti
 - Single account — there is one coach.
 - Full admin access to the backend CMS-style interface.
 - Can create, edit, publish, and archive workout plans and individual workouts.
-- Defines the **questionnaire matching rules** that determine which plan and phase a student receives.
+- Can assign published plans to students, including the start date and the exact number of training days required by each plan.
+- Assigning the same plan to a student with an active enrollment revises it in place only when it has no workout history. Once logs exist, the active enrollment is archived and a replacement is created from the new effective date so prior occurrences retain their original schedule meaning.
+- Defines the **questionnaire matching rules** that determine which plan and phase a student receives. This remains planned; coach assignment is currently manual.
 - Can upload movement demonstration videos via a dedicated **video upload page** in the admin.
 - Can view **individual student workout logs** — sets, reps, weight, notes, and completion history per student.
 - Can manage student accounts (deactivate).
@@ -71,12 +73,13 @@ All colors, typography, spacing, and layout are defined as **CSS custom properti
 - The primary end-user audience.
 - **Self-registers** — no coach invite required.
 - Account defaults to **active** status; a subscription/payment gate will be added in a future phase (see Payments below).
-- On first login, completes an **onboarding questionnaire** (see below) — answers determine which workout plan(s) are matched to them.
+- Receives a plan from the coach or, in the planned questionnaire workflow, through automated matching after onboarding.
 - Can be enrolled in **multiple plans simultaneously** (e.g. a strength plan and a conditioning plan at the same time).
+- Follows the coach-selected start date and training days for each current enrollment. Student self-selection is planned for a later phase.
 - Logs workout completions, sets, reps, and weight for each movement.
 - Can **leave personal notes** on any completed workout session.
 - Can **submit feedback** on a workout (difficulty rating + optional comment visible to the coach).
-- Can re-take the questionnaire at any time to change focus or progress to the next phase.
+- Can re-take the questionnaire at any time to change focus or progress to the next phase once questionnaire matching is implemented.
 - All historical workout data is retained when changing or adding plans.
 - Can watch demonstration videos for each movement within a workout.
 - Has no access to admin/content-creation screens.
@@ -85,7 +88,7 @@ All colors, typography, spacing, and layout are defined as **CSS custom properti
 
 ## Onboarding Questionnaire
 
-New students complete a questionnaire after registration. Their answers drive which workout plan is matched to them. The questionnaire is designed by the coach and can be updated over time.
+The questionnaire and automated matching workflow are planned. Once implemented, new students will complete a questionnaire after registration and their answers will drive plan matching. Current enrollments are assigned manually by the coach.
 
 **Captured data points (initial set — subject to expansion):**
 
@@ -122,8 +125,10 @@ A structured, multi-week program created by the coach. Each plan is a **distinct
 - Has a name, description, difficulty level, and duration (in weeks).
 - Linked to a **next phase plan** (optional) so the system knows what follows when a student completes it.
 - Specifies a **training frequency** (days per week — 2 through 5) so the schedule matches the student's availability.
-- When a student enrolls, they **select which specific days of the week** they will train (e.g. Mon / Wed / Fri). This drives the home screen schedule and enables future push notifications on those days.
-- Students can **change their selected training days** at any time, provided the new selection has the same number of days as the plan requires. If they want a different frequency, they must switch to a plan that matches.
+- When the coach assigns a plan, they select the **start date and specific training days** (e.g. Mon / Wed / Fri). The count must exactly match the plan frequency, and those days drive the operational student schedule.
+- Updating an active assignment to the same plan revises an untouched enrollment in place. If the enrollment already has workout logs, changing its schedule archives the old enrollment and creates a replacement effective today or later, preserving history under the original schedule.
+- Archiving an enrollment preserves it as history. Assigning that same plan again creates a new active enrollment rather than reopening the archived record.
+- Student self-service day changes are planned. When delivered, changes must preserve the plan's required frequency; changing frequency requires a different plan.
 - Contains an ordered list of **Workouts** mapped to day slots within the week.
 - Can be in draft (coach-only) or active (visible to matched students) state.
 - A student can be enrolled in multiple plans simultaneously.
@@ -195,7 +200,7 @@ An individual movement or drill (referred to in the UI as a "movement", not "exe
 
 The coach's home screen is tabbed with three sections:
 
-1. **Students** — full roster with each student's active plans, last workout date, and a flag for any pending feedback or unread PR achievements.
+1. **Students** — full roster with each student's active plans, selected training days, last workout date, coach plan-assignment controls, and a flag for any pending feedback or unread PR achievements.
 2. **Content** — content management dashboard: plans, workouts, movement library, matching rules, and video uploads.
 3. **Activity Feed** — a chronological feed of recent student completions, feedback submissions, missed workouts, and new PRs across all students.
 
@@ -212,8 +217,8 @@ The coach has a public-facing profile page visible to all students inside the ap
 
 The student's home screen has three sections, with **Today's Workout as the primary focus**:
 
-1. **Today's Workout** (hero section) — the scheduled workout(s) for today based on the days the student selected at enrollment. **If multiple enrolled plans have a workout on the same day, all are shown.** One-tap to start each. If nothing is scheduled today, shows the next upcoming workout.
-2. **Weekly Calendar** — a compact week view showing the student's chosen training days, which are complete, and which were missed.
+1. **Today's Workout** (hero section) — the scheduled workout(s) for today based on the start date and training days selected by the coach at assignment. **If multiple enrolled plans have a workout on the same day, all are shown.** One-tap to start each. If nothing is scheduled today, shows the next upcoming workout.
+2. **Weekly Calendar** — a compact week view showing the assigned training days, which are complete, and which were missed. Student editing of those days is planned.
 3. **My Plans** — a list of all plans the student is currently enrolled in, with progress indicators.
 
 **Timezone**: Scheduling uses the student's device-local calendar date sent explicitly to the API. Scheduled workout occurrences are stored as `DateOnly` values with no timezone conversion; timestamps for when a log is saved remain UTC.
@@ -241,14 +246,15 @@ The student's home screen has three sections, with **Today's Workout as the prim
 | Self-registration | Students create their own accounts; registration always assigns the Student role | Complete basic flow; onboarding handoff pending |
 | Onboarding questionnaire | Fixed-option questions; answers drive automated plan matching | Planned |
 | Questionnaire matching rules | Coach defines explicit rules in admin; first match wins | Planned |
+| Coach-managed student plan assignment | Coach assigns published plans, start dates, and required training days from the student roster; untouched assignments revise in place and logged assignments archive-and-replace | Operational; coach archive/swap UI and questionnaire-driven assignment pending |
 | Plan completion & auto-renewal | 2-week warning prompt; auto-renews if student takes no action; changeable at any time | Planned |
-| Student day selection | Student picks specific training days at enrollment; drives schedule and future notifications | Planned |
+| Student day self-selection | Student picks or changes specific training days; coach-managed assignment currently controls these values | Planned |
 | Movement library | Coach-managed reusable movements with Azure Blob-hosted demo videos | Planned |
 | Video upload (coach) | Dedicated upload page in admin; stores to Azure Blob Storage | Planned |
 | Coach admin — content management | List/create/publish eligible plans and list/create movements | Partial — workout authoring, editing, media, and matching rules pending |
 | Coach admin — student log view | View individual student workout logs, feedback, missed workouts | Planned |
 | Student — home screen | Today's workout (hero) + weekly calendar + my plans | Partial — deterministic multi-plan today/next scheduling, occurrence status, Resume, and workout history operational; weekly calendar pending |
-| Student — multi-plan enrollment | Students enrolled in multiple plans simultaneously | Partial — multiple active enrollments can be selected; self-service enrollment/day selection remains pending |
+| Student — multi-plan enrollment | Students enrolled in multiple plans simultaneously | Operational for coach-managed assignments; students can have multiple active plans, but cannot assign or self-select enrollment days |
 | Student — workout execution | Step through workout, watch captioned videos, log sets/reps/weight, adjust sets | Partial — authenticated nested execution, set logging, idempotent completion, missed logging, previous performance, and optional feedback operational; rich player/captions/background audio pending |
 | Workout notes | Students attach private notes to completed workout log entries | Operational in the workout execution flow |
 | Workout feedback | Students rate difficulty (1–5) and leave a comment visible to the coach | Partial — persisted after completion from the student flow; coach attention/activity presentation pending |

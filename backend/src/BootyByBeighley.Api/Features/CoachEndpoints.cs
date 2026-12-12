@@ -191,12 +191,17 @@ public static class CoachEndpoints
             .WithName("EnrollStudentToPlan")
             .WithParameterValidation()
             .Produces<PlanEnrollmentDto>(StatusCodes.Status201Created)
-            .ProducesProblem(StatusCodes.Status400BadRequest);
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         // GET /api/v1/students/{studentId}/plan-enrollments
         group.MapGet("/students/{studentId:guid}", GetStudentPlanEnrollments)
             .WithName("GetStudentPlanEnrollments")
-            .Produces<List<StudentPlanDto>>();
+            .Produces<List<StudentPlanEnrollmentDto>>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
     private static async Task<IResult> CreateWorkoutPlan(
@@ -469,24 +474,51 @@ public static class CoachEndpoints
             var result = await handler.ExecuteAsync(cmd, http.RequestAborted);
             return Results.Created($"/api/v1/plan-enrollments/{result.Id}", result);
         }
+        catch (ArgumentException ex)
+        {
+            return EnrollmentProblem(ex, StatusCodes.Status400BadRequest, "Invalid enrollment request");
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return EnrollmentProblem(ex, StatusCodes.Status404NotFound, "Enrollment resource not found");
+        }
         catch (InvalidOperationException ex)
         {
-            return Results.Problem(
-                detail: ex.Message,
-                statusCode: StatusCodes.Status400BadRequest,
-                title: "Enrollment failed");
+            return EnrollmentProblem(ex, StatusCodes.Status409Conflict, "Enrollment conflict");
         }
     }
 
     private static async Task<IResult> GetStudentPlanEnrollments(
         Guid studentId,
-        IQueryHandler<GetStudentPlansQuery, List<StudentPlanDto>> handler,
+        IQueryHandler<GetStudentPlanEnrollmentsQuery, List<StudentPlanEnrollmentDto>> handler,
         HttpContext http)
     {
-        var result = await handler.ExecuteAsync(
-            new GetStudentPlansQuery(studentId), http.RequestAborted);
+        try
+        {
+            var result = await handler.ExecuteAsync(
+                new GetStudentPlanEnrollmentsQuery(studentId), http.RequestAborted);
+            return Results.Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return EnrollmentProblem(ex, StatusCodes.Status400BadRequest, "Invalid enrollment request");
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return EnrollmentProblem(ex, StatusCodes.Status404NotFound, "Enrollment resource not found");
+        }
+        catch (InvalidOperationException ex)
+        {
+            return EnrollmentProblem(ex, StatusCodes.Status409Conflict, "Enrollment conflict");
+        }
+    }
 
-        return Results.Ok(result);
+    private static IResult EnrollmentProblem(Exception exception, int statusCode, string title)
+    {
+        return Results.Problem(
+            detail: exception.Message,
+            statusCode: statusCode,
+            title: title);
     }
 }
 
