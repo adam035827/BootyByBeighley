@@ -3,6 +3,7 @@ using BootyByBeighley.Application.Common.Interfaces;
 using BootyByBeighley.Application.Features.Onboarding;
 using BootyByBeighley.Application.Features.Onboarding.Commands;
 using BootyByBeighley.Application.Features.Onboarding.Queries;
+using BootyByBeighley.Application.Features.PlanEnrollment.Commands;
 
 namespace BootyByBeighley.Api.Features;
 
@@ -66,6 +67,14 @@ public static class OnboardingEndpoints
         student.MapGet("", GetOnboardingStatus)
             .WithName("GetOnboardingStatus")
             .Produces<OnboardingStatusDto>();
+
+        student.MapPost("/recommendations/{submissionId:guid}/accept", AcceptPhaseRecommendation)
+            .WithName("AcceptPhaseRecommendation")
+            .RequireAntiforgery()
+            .Produces<PlanEnrollmentDto>()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         student.MapPost("", SubmitOnboarding)
             .WithName("SubmitOnboarding")
@@ -201,6 +210,35 @@ public static class OnboardingEndpoints
         catch (InvalidOperationException ex)
         {
             return OnboardingProblem(http, ex.Message, StatusCodes.Status409Conflict, "Review assignment conflict");
+        }
+    }
+
+    private static async Task<IResult> AcceptPhaseRecommendation(
+        Guid submissionId,
+        HttpContext http,
+        ICommandHandler<AcceptPhaseRecommendationCommand, PlanEnrollmentDto> handler)
+    {
+        if (!Guid.TryParse(http.User.FindFirst("sub")?.Value, out var studentId))
+            return OnboardingProblem(http, "Authentication is required.", StatusCodes.Status401Unauthorized, "Authentication required");
+
+        try
+        {
+            var result = await handler.ExecuteAsync(
+                new AcceptPhaseRecommendationCommand(studentId, submissionId),
+                http.RequestAborted);
+            return Results.Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return OnboardingProblem(http, ex.Message, StatusCodes.Status400BadRequest, "Invalid phase recommendation");
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return OnboardingProblem(http, ex.Message, StatusCodes.Status404NotFound, "Phase recommendation not found");
+        }
+        catch (InvalidOperationException ex)
+        {
+            return OnboardingProblem(http, ex.Message, StatusCodes.Status403Forbidden, "Phase recommendation unavailable");
         }
     }
 

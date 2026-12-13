@@ -12,6 +12,7 @@ public sealed record OnboardingStatusDto(
     bool HasSubmission,
     bool RequiresOnboarding,
     bool RequiresCoachReview,
+    bool RequiresStudentAcceptance,
     DateTime? LastSubmittedAt,
     OnboardingSubmissionSummaryDto? LatestSubmission,
     List<QuestionnaireDto> Questions);
@@ -25,4 +26,5 @@ public sealed record OnboardingSubmissionSummaryDto(
     List<DayOfWeek> SelectedTrainingDays,
     Guid? MatchedRuleId,
     Guid? MatchedPlanId,
+    string? MatchedPlanName,
     Guid? EnrollmentId);

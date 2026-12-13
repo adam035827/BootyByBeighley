@@ -145,8 +145,9 @@ A structured, multi-week program created by the coach. Each plan is a **distinct
 - A student can be enrolled in multiple plans simultaneously.
 
 **Plan completion behavior:**
-- Beginning 2 weeks before a plan ends, the student home shows a progression decision. If the plan has a published, compatible next phase, the student can explicitly advance or retake the questionnaire; an incompatible frequency sends the student back through questionnaire matching.
-- Advancing a phase schedules the linked plan after the current end date while preserving the current plan's remaining workouts.
+- Beginning 2 weeks before a plan ends, the student home shows a progression decision. The student can explicitly advance a configured phase or retake the questionnaire for a broader recommendation.
+- Near-end retakes remain recommendation-only: matching rules propose a compatible published plan, the coach approves or overrides it, and the student explicitly accepts before any enrollment changes. No-match recommendations also enter this coach approval queue.
+- Advancing a phase or accepting an approved recommendation schedules the linked plan after the current end date while preserving the current plan's remaining workouts.
 - If no next phase is configured or published, an expired active plan renews automatically from its inherited training days. The renewal is an idempotent history-safe replacement, not a read-side write.
 - Questionnaire-driven re-matching and coach assignment remain available; students cannot freely assign or swap outside the constrained progression choices.
 

@@ -28,7 +28,10 @@ public sealed class OnboardingCoachReviewTests
         onboardingRepository.GetPendingCoachReviewsAsync(Arg.Any<CancellationToken>())
             .Returns([submission]);
         userRepository.GetByIdAsync(student.Id, Arg.Any<CancellationToken>()).Returns(student);
-        var handler = new GetOnboardingReviewsQueryHandler(onboardingRepository, userRepository);
+        var handler = new GetOnboardingReviewsQueryHandler(
+            onboardingRepository,
+            userRepository,
+            Substitute.For<IWorkoutPlanRepository>());
 
         var result = await handler.ExecuteAsync(new GetOnboardingReviewsQuery(), CancellationToken.None);
 
@@ -91,7 +94,7 @@ public sealed class OnboardingCoachReviewTests
 
         Assert.Equal(OnboardingSubmissionStatus.Matched, pending.Status);
         Assert.Equal(targetPlan.Id, pending.MatchedPlanId);
-        Assert.Equal(result.Enrollment.Id, pending.EnrollmentId);
+        Assert.Equal(result.Enrollment!.Id, pending.EnrollmentId);
         Assert.Equal(PlanEnrollmentStatus.Archived, priorEnrollment.Status);
         await onboardingRepository.Received(1).ResolveCoachReviewAsync(
             pending,
@@ -100,6 +103,45 @@ public sealed class OnboardingCoachReviewTests
             priorEnrollment,
             Arg.Any<PlanEnrollment?>(),
             Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Assign__GivenPhaseRecommendation__ApprovesWithoutCreatingEnrollment()
+    {
+        var onboardingRepository = Substitute.For<IOnboardingRepository>();
+        var enrollmentRepository = Substitute.For<IPlanEnrollmentRepository>();
+        var planRepository = Substitute.For<IWorkoutPlanRepository>();
+        var userRepository = Substitute.For<IUserRepository>();
+        var coach = User.CreateCoach("coach@example.com", "hash", "Casey", "Coach");
+        var student = User.CreateStudent("student@example.com", "hash", "Sam", "Student");
+        var plan = CreatePublishedPlan("Build");
+        var recommendation = CreatePendingSubmission(student.Id, new Dictionary<string, string>());
+        recommendation.RequestPhaseCoachApproval(plan.Id, null);
+        onboardingRepository.GetByIdAsync(recommendation.Id, Arg.Any<CancellationToken>())
+            .Returns(recommendation);
+        userRepository.GetByIdAsync(coach.Id, Arg.Any<CancellationToken>()).Returns(coach);
+        planRepository.GetByIdAsync(plan.Id, Arg.Any<CancellationToken>()).Returns(plan);
+        var handler = new AssignOnboardingReviewCommandHandler(
+            onboardingRepository,
+            enrollmentRepository,
+            planRepository,
+            Substitute.For<IWorkoutLogRepository>(),
+            userRepository);
+
+        var result = await handler.ExecuteAsync(
+            new AssignOnboardingReviewCommand(
+                recommendation.Id,
+                coach.Id,
+                plan.Id,
+                DateOnly.FromDateTime(DateTime.UtcNow)),
+            CancellationToken.None);
+
+        Assert.True(result.RequiresStudentAcceptance);
+        Assert.Null(result.Enrollment);
+        Assert.Equal(OnboardingSubmissionStatus.PhaseStudentAcceptance, recommendation.Status);
+        await onboardingRepository.Received(1).ResolveCoachReviewAsync(
+            recommendation, null, null, null, null, Arg.Any<CancellationToken>());
+        await enrollmentRepository.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
     }
 
     [Fact]
@@ -112,7 +154,10 @@ public sealed class OnboardingCoachReviewTests
         onboardingRepository.GetLatestAsync(student.Id, Arg.Any<CancellationToken>()).Returns(pending);
         questionnaireHandler.ExecuteAsync(Arg.Any<GetActiveQuestionnaireQuery>(), Arg.Any<CancellationToken>())
             .Returns([]);
-        var handler = new GetOnboardingStatusQueryHandler(onboardingRepository, questionnaireHandler);
+        var handler = new GetOnboardingStatusQueryHandler(
+            onboardingRepository,
+            questionnaireHandler,
+            Substitute.For<IWorkoutPlanRepository>());
 
         var status = await handler.ExecuteAsync(new GetOnboardingStatusQuery(student.Id), CancellationToken.None);
 

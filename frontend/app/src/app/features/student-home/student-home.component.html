@@ -32,6 +32,34 @@
   </section>
 
   <section class="student-home__content" aria-labelledby="workouts-heading">
+    @if (!isLoading() && !error() && onboardingStatus()?.requiresStudentAcceptance) {
+      <section class="student-home__progression" aria-labelledby="recommendation-heading">
+        <div>
+          <p class="student-home__eyebrow">Coach-approved plan</p>
+          <h2 id="recommendation-heading">
+            {{ onboardingStatus()?.latestSubmission?.matchedPlanName || 'Your next plan' }} is ready.
+          </h2>
+          <p>Your coach reviewed your answers. Accept this recommendation to schedule it after your current plan ends.</p>
+        </div>
+        @if (recommendationError()) {
+          <p class="student-home__inline-error" role="alert">{{ recommendationError() }}</p>
+        }
+        <div class="student-home__progression-actions">
+          <button
+            type="button"
+            class="student-home__primary"
+            [disabled]="acceptingRecommendation()"
+            (click)="acceptPhaseRecommendation()"
+          >
+            {{ acceptingRecommendation() ? 'Accepting...' : 'Accept recommendation' }}
+          </button>
+          <button type="button" class="student-home__secondary" (click)="retakeQuestionnaire()">
+            Change answers
+          </button>
+        </div>
+      </section>
+    }
+
     @if (progressionError()) {
       <section class="student-home__progression student-home__progression--error" role="alert">
         <p>{{ progressionError() }}</p>
@@ -46,7 +74,7 @@
       </section>
     }
 
-    @if (progression() && !isLoading() && !error()) {
+    @if (progression() && !isLoading() && !error() && !onboardingStatus()?.requiresStudentAcceptance) {
       <section class="student-home__progression" aria-labelledby="progression-heading">
         <div>
           <p class="student-home__eyebrow">Plan progression</p>

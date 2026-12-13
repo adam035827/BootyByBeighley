@@ -128,10 +128,9 @@ This feature introduces nontrivial and highly testable business logic rather tha
 ## Recommended Implementation Order
 
 1. Docker-enabled CI for the implemented API integration suite
-2. Richer questionnaire-driven phase recommendations
-3. Richer compound matching-rule authoring
-4. Rich captioned media and native/background-audio behavior
-5. Coach PR visibility and branded celebration media
+2. Richer compound matching-rule authoring
+3. Rich captioned media and native/background-audio behavior
+4. Coach PR visibility and branded celebration media
 
 Coach plan assignment, authenticated student-owned training-day editing, persisted five-question onboarding and retake, operation-ID idempotency, exact distinct-day selection, unique-priority first-match evaluation, server-side plan-frequency consistency, basic matching-rule CRUD, matched-plan enrollment reconciliation, persisted no-match coach review with manual plan assignment, the Monday-based weekly calendar, active-only schedules, enrollment pause/resume/complete/archive, plan swap, linked-phase progression, expired same-plan renewal, prior-submission and workout-history preservation, and completion-time PR detection are operational. Students still cannot freely assign or swap plans outside constrained progression choices; subsequent work should extend these foundations rather than duplicate them.
 

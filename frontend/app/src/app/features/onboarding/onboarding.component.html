@@ -12,8 +12,17 @@
     <section class="onboarding__result" aria-labelledby="result-heading">
       <p class="onboarding__eyebrow">Questionnaire complete</p>
       @if (submission()?.requiresCoachReview) {
-        <h1 id="result-heading">Your coach will find your best fit.</h1>
-        <p>Your answers are saved. Your coach will review them and contact you when your plan is ready.</p>
+        @if (submission()?.matchedPlan; as matchedPlan) {
+          <h1 id="result-heading">Your coach will review {{ matchedPlan.name }}.</h1>
+          <p>We found a {{ matchedPlan.trainingFrequencyDaysPerWeek }}-day recommendation. Your coach can approve or adjust it before you accept.</p>
+        } @else {
+          <h1 id="result-heading">Your coach will find your best fit.</h1>
+          <p>Your answers are saved. Your coach will review them and contact you when your plan is ready.</p>
+        }
+        <div class="onboarding__result-mark" aria-hidden="true">✓</div>
+      } @else if (submission()?.requiresStudentAcceptance) {
+        <h1 id="result-heading">Your coach-approved plan is ready.</h1>
+        <p>Return home to accept the recommendation for the next phase.</p>
         <div class="onboarding__result-mark" aria-hidden="true">✓</div>
       } @else if (submission()?.matchedPlan; as matchedPlan) {
         <h1 id="result-heading">You matched with {{ matchedPlan.name }}.</h1>

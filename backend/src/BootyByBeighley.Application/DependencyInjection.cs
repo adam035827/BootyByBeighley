@@ -55,6 +55,7 @@ public static class DependencyInjection
         services.AddScoped<ICommandHandler<DeactivateMatchingRuleCommand, bool>, DeactivateMatchingRuleCommandHandler>();
         services.AddScoped<ICommandHandler<SubmitOnboardingCommand, OnboardingSubmissionDto>, SubmitOnboardingCommandHandler>();
         services.AddScoped<ICommandHandler<AssignOnboardingReviewCommand, OnboardingReviewAssignmentDto>, AssignOnboardingReviewCommandHandler>();
+        services.AddScoped<ICommandHandler<AcceptPhaseRecommendationCommand, PlanEnrollmentDto>, AcceptPhaseRecommendationCommandHandler>();
         services.AddScoped<IQueryHandler<GetActiveQuestionnaireQuery, List<QuestionnaireDto>>, GetActiveQuestionnaireQueryHandler>();
         services.AddScoped<IQueryHandler<GetOnboardingStatusQuery, OnboardingStatusDto>, GetOnboardingStatusQueryHandler>();
         services.AddScoped<IQueryHandler<GetMatchingRulesQuery, List<MatchingRuleDto>>, GetMatchingRulesQueryHandler>();

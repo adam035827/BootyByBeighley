@@ -266,7 +266,14 @@ export class ContentComponent implements OnInit {
   }
 
   reviewPlanId(submission: OnboardingReviewDto): string {
-    return this.reviewPlanSelections()[submission.id] ?? '';
+    return this.reviewPlanSelections()[submission.id] ?? submission.recommendedPlanId ?? '';
+  }
+
+  reviewActionLabel(submission: OnboardingReviewDto): string {
+    if (this.assigningReviewId() === submission.id) {
+      return submission.status === 'PhaseCoachApproval' ? 'Approving...' : 'Assigning...';
+    }
+    return submission.status === 'PhaseCoachApproval' ? 'Approve recommendation' : 'Assign plan';
   }
 
   assignReview(submission: OnboardingReviewDto): void {
@@ -282,7 +289,9 @@ export class ContentComponent implements OnInit {
       next: () => {
         this.onboardingReviews.update(reviews => reviews.filter(review => review.id !== submission.id));
         this.assigningReviewId.set(null);
-        this.successMessage.set(`${this.planName(targetWorkoutPlanId)} assigned to ${submission.studentName}.`);
+        this.successMessage.set(submission.status === 'PhaseCoachApproval'
+          ? `${this.planName(targetWorkoutPlanId)} is waiting for ${submission.studentName}'s approval.`
+          : `${this.planName(targetWorkoutPlanId)} assigned to ${submission.studentName}.`);
       },
       error: error => {
         this.assigningReviewId.set(null);

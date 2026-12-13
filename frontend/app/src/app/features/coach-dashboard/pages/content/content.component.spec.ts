@@ -106,7 +106,8 @@ describe('ContentComponent', () => {
         submissionId: 'submission-1',
         studentId: 'student-1',
         planId: 'plan-1',
-        enrollment: {},
+        enrollment: null,
+        requiresStudentAcceptance: true,
       })),
     };
 
@@ -367,6 +368,9 @@ describe('ContentComponent', () => {
       answers: { goal: 'Strength' },
       selectedTrainingDays: [1, 3, 5],
       submittedAt: '2026-12-12T18:00:00Z',
+      status: 'CoachReview',
+      recommendedPlanId: null,
+      recommendedPlanName: null,
     };
     dashboardClient.getCoachWorkoutPlans.mockReturnValue(of([{ ...plan, isPublished: true }]));
     onboardingClient.getOnboardingReviews.mockReturnValue(of([review]));
@@ -385,6 +389,34 @@ describe('ContentComponent', () => {
       startDate: expect.any(String),
     });
     expect(fixture.componentInstance.onboardingReviews()).toEqual([]);
+  });
+
+  it('lets the coach override and approve an automated phase recommendation', () => {
+    const review = {
+      id: 'submission-phase',
+      studentId: 'student-1',
+      studentName: 'Jamie Student',
+      studentEmail: 'jamie@example.com',
+      answers: { goal: 'Strength' },
+      selectedTrainingDays: [1, 3, 5],
+      submittedAt: '2026-12-12T18:00:00Z',
+      status: 'PhaseCoachApproval',
+      recommendedPlanId: 'plan-1',
+      recommendedPlanName: 'Strength Build',
+    };
+    dashboardClient.getCoachWorkoutPlans.mockReturnValue(of([{ ...plan, isPublished: true }]));
+    onboardingClient.getOnboardingReviews.mockReturnValue(of([review]));
+    createComponent();
+    fixture.componentInstance.selectTab('matching-rules');
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.reviewPlanId(review)).toBe('plan-1');
+    expect(fixture.nativeElement.textContent).toContain('Phase recommendation: Strength Build');
+    fixture.componentInstance.assignReview(review);
+    expect(onboardingClient.assignOnboardingReview).toHaveBeenCalledWith('submission-phase', {
+      targetWorkoutPlanId: 'plan-1',
+      startDate: expect.any(String),
+    });
   });
 
   it('updates and deactivates existing matching rules through the generated client', () => {

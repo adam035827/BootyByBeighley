@@ -108,6 +108,7 @@ public sealed class OnboardingIntegrationTests(ApiIntegrationTestFixture fixture
             });
         assignment.EnsureSuccessStatusCode();
         var result = await coach.ReadAsync<OnboardingReviewAssignmentDto>(assignment);
+        Assert.NotNull(result.Enrollment);
 
         var state = await ReadReviewAssignmentStateAsync(submission.SubmissionId, result.Enrollment.Id);
         Assert.Equal((OnboardingSubmissionStatus.Matched, PlanEnrollmentStatus.Active), state);

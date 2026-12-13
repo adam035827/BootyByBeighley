@@ -20,6 +20,7 @@ public sealed record OnboardingSubmissionDto(
     DateTime AnsweredAt,
     List<Guid> ResponseIds,
     bool RequiresCoachReview,
+    bool RequiresStudentAcceptance,
     MatchedPlanDto? MatchedPlan,
     PlanEnrollmentDto? Enrollment);
 
@@ -125,6 +126,37 @@ public sealed class SubmitOnboardingCommandHandler(
             break;
         }
 
+        var isPhaseRetake = priorEnrollment?.Status == PlanEnrollmentStatus.Active &&
+            DateOnly.FromDateTime(priorEnrollment.PlannedEndDate).DayNumber -
+                DateOnly.FromDateTime(submittedAt).DayNumber is >= 0 and <= 14;
+        if (isPhaseRetake)
+        {
+            submission.RequestPhaseCoachApproval(matchedPlan?.Id, matchedRuleId);
+            await onboardingRepository.SaveSubmissionAsync(
+                submission,
+                responses,
+                null,
+                null,
+                null,
+                null,
+                ct);
+
+            return new OnboardingSubmissionDto(
+                submission.Id,
+                submission.OperationId,
+                submittedAt,
+                responses.Select(response => response.Id).ToList(),
+                true,
+                false,
+                matchedPlan is null
+                    ? null
+                    : new MatchedPlanDto(
+                        matchedPlan.Id,
+                        matchedPlan.Name,
+                        matchedPlan.TrainingFrequencyDaysPerWeek),
+                null);
+        }
+
         PlanEnrollmentEntity? enrollmentToAdd = null;
         PlanEnrollmentEntity? enrollmentToRevise = null;
         PlanEnrollmentEntity? enrollmentToArchive = null;
@@ -215,6 +247,7 @@ public sealed class SubmitOnboardingCommandHandler(
             submittedAt,
             responses.Select(response => response.Id).ToList(),
             matchedPlan is null,
+            false,
             matchedPlan is null
                 ? null
                 : new MatchedPlanDto(
@@ -250,7 +283,9 @@ public sealed class SubmitOnboardingCommandHandler(
             existing.OperationId,
             existing.SubmittedAt,
             await onboardingRepository.GetResponseIdsAsync(existing.Id, ct),
-            existing.Status == OnboardingSubmissionStatus.CoachReview,
+            existing.Status is OnboardingSubmissionStatus.CoachReview or
+                OnboardingSubmissionStatus.PhaseCoachApproval,
+            existing.Status == OnboardingSubmissionStatus.PhaseStudentAcceptance,
             matchedPlan is null
                 ? null
                 : new MatchedPlanDto(

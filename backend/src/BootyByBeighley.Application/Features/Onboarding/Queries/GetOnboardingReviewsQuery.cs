@@ -12,11 +12,15 @@ public sealed record OnboardingReviewDto(
     string StudentEmail,
     Dictionary<string, string> Answers,
     List<DayOfWeek> SelectedTrainingDays,
-    DateTime SubmittedAt);
+    DateTime SubmittedAt,
+    string Status,
+    Guid? RecommendedPlanId,
+    string? RecommendedPlanName);
 
 public sealed class GetOnboardingReviewsQueryHandler(
     IOnboardingRepository onboardingRepository,
-    IUserRepository userRepository)
+    IUserRepository userRepository,
+    IWorkoutPlanRepository workoutPlanRepository)
     : IQueryHandler<GetOnboardingReviewsQuery, List<OnboardingReviewDto>>
 {
     public async Task<List<OnboardingReviewDto>> ExecuteAsync(
@@ -31,6 +35,9 @@ public sealed class GetOnboardingReviewsQueryHandler(
             if (student is null)
                 continue;
 
+            var recommendedPlan = submission.MatchedPlanId is Guid matchedPlanId
+                ? await workoutPlanRepository.GetByIdAsync(matchedPlanId, ct)
+                : null;
             reviews.Add(new OnboardingReviewDto(
                 submission.Id,
                 submission.UserId,
@@ -38,7 +45,10 @@ public sealed class GetOnboardingReviewsQueryHandler(
                 student.Email,
                 JsonSerializer.Deserialize<Dictionary<string, string>>(submission.AnswersJson) ?? [],
                 JsonSerializer.Deserialize<List<DayOfWeek>>(submission.SelectedTrainingDaysJson) ?? [],
-                submission.SubmittedAt));
+                submission.SubmittedAt,
+                submission.Status.ToString(),
+                submission.MatchedPlanId,
+                recommendedPlan?.Name));
         }
 
         return reviews;

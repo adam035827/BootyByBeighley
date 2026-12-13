@@ -3135,6 +3135,77 @@ export class OnboardingClient {
         }
         return _observableOf(null as any);
     }
+
+    /**
+     * @return OK
+     */
+    acceptPhaseRecommendation(submissionId: string): Observable<PlanEnrollmentDto> {
+        let url_ = this.baseUrl + "/api/v1/my/onboarding/recommendations/{submissionId}/accept";
+        if (submissionId === undefined || submissionId === null)
+            throw new Error("The parameter 'submissionId' must be defined.");
+        url_ = url_.replace("{submissionId}", encodeURIComponent("" + submissionId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processAcceptPhaseRecommendation(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processAcceptPhaseRecommendation(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<PlanEnrollmentDto>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<PlanEnrollmentDto>;
+        }));
+    }
+
+    protected processAcceptPhaseRecommendation(response: HttpResponseBase): Observable<PlanEnrollmentDto> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as PlanEnrollmentDto;
+            return _observableOf(result200);
+            }));
+        } else if (status === 403) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result403: any = null;
+            result403 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Forbidden", status, _responseText, _headers, result403);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
 }
 
 export interface ActivityItemDto {
@@ -3326,7 +3397,8 @@ export interface OnboardingReviewAssignmentDto {
     submissionId: string;
     studentId: string;
     planId: string;
-    enrollment: PlanEnrollmentDto;
+    enrollment: PlanEnrollmentDto | null;
+    requiresStudentAcceptance: boolean;
 
     [key: string]: any;
 }
@@ -3339,6 +3411,9 @@ export interface OnboardingReviewDto {
     answers: { [key: string]: string; };
     selectedTrainingDays: number[];
     submittedAt: string;
+    status: string;
+    recommendedPlanId: string | null;
+    recommendedPlanName: string | null;
 
     [key: string]: any;
 }
@@ -3348,6 +3423,7 @@ export interface OnboardingStatusDto {
     hasSubmission: boolean;
     requiresOnboarding: boolean;
     requiresCoachReview: boolean;
+    requiresStudentAcceptance: boolean;
     lastSubmittedAt: string | null;
     latestSubmission: OnboardingSubmissionSummaryDto | null;
     questions: QuestionnaireDto[];
@@ -3361,6 +3437,7 @@ export interface OnboardingSubmissionDto {
     answeredAt: string;
     responseIds: string[];
     requiresCoachReview: boolean;
+    requiresStudentAcceptance: boolean;
     matchedPlan: MatchedPlanDto | null;
     enrollment: PlanEnrollmentDto | null;
 
@@ -3376,6 +3453,7 @@ export interface OnboardingSubmissionSummaryDto {
     selectedTrainingDays: number[];
     matchedRuleId: string | null;
     matchedPlanId: string | null;
+    matchedPlanName: string | null;
     enrollmentId: string | null;
 
     [key: string]: any;

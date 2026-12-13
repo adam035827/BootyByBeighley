@@ -589,7 +589,7 @@ This audit reflects the source currently present in `backend/src/` and `frontend
 ### Workout scheduling and plan progression
 - **Status**: ✅ Operational
 - **Implemented logic**: Plans have duration, weekly frequency, ordered workouts, enrollment start/current selected days, and lifecycle status. The API computes Today, next, and Monday-based 7-day occurrences only from active published enrollments, applies stable occurrence statuses, and logs stable occurrence dates. During the final 14 days it also returns a read-only progression decision. Linked phases use an explicit student mutation; expired plans without an eligible next phase renew automatically from the student home with operation replay protection.
-- **Remaining work**: Richer questionnaire-driven phase recommendations and aggregate progress visualization remain separate presentation/matching enhancements.
+- **Coach-governed recommendations**: Retakes submitted during the final 14 days create a recommendation without mutating the active enrollment. Matching rules supply the initial plan, coaches approve or override in the review queue, and students explicitly accept before the new enrollment is scheduled. Richer compound rules and aggregate progress trends remain separate enhancements.
 
 ### Persistence and repositories
 - **Status**: ✅ Operational backend foundation

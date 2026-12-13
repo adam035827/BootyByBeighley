@@ -306,9 +306,17 @@
                 <p>{{ review.studentEmail }}</p>
                 <p>{{ reviewSummary(review) }}</p>
                 <p>{{ review.selectedTrainingDays.length }} selected training days</p>
+                @if (review.status === 'PhaseCoachApproval') {
+                  <p class="content__notice">
+                    Phase recommendation{{ review.recommendedPlanName ? ': ' + review.recommendedPlanName : ': no automatic match' }}.
+                    Approve it or choose another compatible plan.
+                  </p>
+                }
               </div>
               <label class="field">
-                <span class="field__label">Assign a published plan</span>
+                <span class="field__label">
+                  {{ review.status === 'PhaseCoachApproval' ? 'Approve or override with' : 'Assign a published plan' }}
+                </span>
                 <select
                   class="field__control"
                   [value]="reviewPlanId(review)"
@@ -327,7 +335,7 @@
                 [disabled]="!reviewPlanId(review) || assigningReviewId() !== null"
                 (click)="assignReview(review)"
               >
-                {{ assigningReviewId() === review.id ? 'Assigning...' : 'Assign plan' }}
+                {{ reviewActionLabel(review) }}
               </button>
             </article>
           }

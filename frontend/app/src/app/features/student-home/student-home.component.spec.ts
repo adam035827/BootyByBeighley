@@ -80,7 +80,10 @@ const weekSchedule: StudentWeekScheduleDto = {
 describe('StudentHomeComponent', () => {
   let fixture: ComponentFixture<StudentHomeComponent>;
   let router: Router;
-  let onboardingClient: { getOnboardingStatus: ReturnType<typeof vi.fn> };
+  let onboardingClient: {
+    getOnboardingStatus: ReturnType<typeof vi.fn>;
+    acceptPhaseRecommendation: ReturnType<typeof vi.fn>;
+  };
   let studentClient: {
     getMyPlans: ReturnType<typeof vi.fn>;
     getMySchedule: ReturnType<typeof vi.fn>;
@@ -105,10 +108,12 @@ describe('StudentHomeComponent', () => {
         hasSubmission: true,
         requiresOnboarding: false,
         requiresCoachReview: false,
+        requiresStudentAcceptance: false,
         lastSubmittedAt: '2026-12-12T00:00:00Z',
         latestSubmission: null,
         questions: [],
       })),
+      acceptPhaseRecommendation: vi.fn().mockReturnValue(of({})),
     };
     studentClient = {
       getMyPlans: vi.fn(),
@@ -306,6 +311,37 @@ describe('StudentHomeComponent', () => {
       choice: 1,
       selectedTrainingDays: [1, 3, 5],
     });
+  });
+
+  it('requires explicit acceptance of a coach-approved phase recommendation', () => {
+    onboardingClient.getOnboardingStatus.mockReturnValue(of({
+      isComplete: false,
+      hasSubmission: true,
+      requiresOnboarding: false,
+      requiresCoachReview: false,
+      requiresStudentAcceptance: true,
+      lastSubmittedAt: '2026-12-12T18:00:00Z',
+      latestSubmission: {
+        id: 'submission-phase',
+        operationId: 'operation-phase',
+        submittedAt: '2026-12-12T18:00:00Z',
+        status: 'PhaseStudentAcceptance',
+        answers: { primary_goal: 'Build strength' },
+        selectedTrainingDays: [1, 3, 5],
+        matchedRuleId: 'rule-1',
+        matchedPlanId: 'plan-next',
+        matchedPlanName: 'Strength Build',
+        enrollmentId: null,
+      },
+      questions: [],
+    }));
+    studentClient.getMyPlans.mockReturnValue(of(plans));
+    studentClient.getMySchedule.mockReturnValue(of(todaySchedule));
+    createComponent();
+
+    expect(fixture.nativeElement.textContent).toContain('Strength Build is ready.');
+    fixture.componentInstance.acceptPhaseRecommendation();
+    expect(onboardingClient.acceptPhaseRecommendation).toHaveBeenCalledWith('submission-phase');
   });
 
   it('requires the plan frequency and saves student training days through the generated client', () => {

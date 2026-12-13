@@ -8,7 +8,8 @@ public sealed record GetOnboardingStatusQuery(Guid StudentId) : IQuery<Onboardin
 
 public sealed class GetOnboardingStatusQueryHandler(
     IOnboardingRepository onboardingRepository,
-    IQueryHandler<GetActiveQuestionnaireQuery, List<QuestionnaireDto>> questionnaireHandler)
+    IQueryHandler<GetActiveQuestionnaireQuery, List<QuestionnaireDto>> questionnaireHandler,
+    IWorkoutPlanRepository workoutPlanRepository)
     : IQueryHandler<GetOnboardingStatusQuery, OnboardingStatusDto>
 {
     public async Task<OnboardingStatusDto> ExecuteAsync(
@@ -17,25 +18,36 @@ public sealed class GetOnboardingStatusQueryHandler(
     {
         var latest = await onboardingRepository.GetLatestAsync(query.StudentId, ct);
         var questions = await questionnaireHandler.ExecuteAsync(new GetActiveQuestionnaireQuery(), ct);
-        var requiresCoachReview = latest?.Status == OnboardingSubmissionStatus.CoachReview;
+        var requiresCoachReview = latest?.Status is OnboardingSubmissionStatus.CoachReview or
+            OnboardingSubmissionStatus.PhaseCoachApproval;
         return new OnboardingStatusDto(
             latest?.Status == OnboardingSubmissionStatus.Matched,
             latest is not null,
             latest is null,
             requiresCoachReview,
+            latest?.Status == OnboardingSubmissionStatus.PhaseStudentAcceptance,
             latest?.SubmittedAt,
-            latest is null ? null : ToSummary(latest),
+            latest is null ? null : await ToSummaryAsync(latest, ct),
             questions);
     }
 
-    private static OnboardingSubmissionSummaryDto ToSummary(OnboardingSubmission submission) => new(
-        submission.Id,
-        submission.OperationId,
-        submission.SubmittedAt,
-        submission.Status.ToString(),
-        JsonSerializer.Deserialize<Dictionary<string, string>>(submission.AnswersJson) ?? [],
-        JsonSerializer.Deserialize<List<DayOfWeek>>(submission.SelectedTrainingDaysJson) ?? [],
-        submission.MatchedRuleId,
-        submission.MatchedPlanId,
-        submission.EnrollmentId);
+    private async Task<OnboardingSubmissionSummaryDto> ToSummaryAsync(
+        OnboardingSubmission submission,
+        CancellationToken ct)
+    {
+        var matchedPlan = submission.MatchedPlanId is Guid matchedPlanId
+            ? await workoutPlanRepository.GetByIdAsync(matchedPlanId, ct)
+            : null;
+        return new OnboardingSubmissionSummaryDto(
+            submission.Id,
+            submission.OperationId,
+            submission.SubmittedAt,
+            submission.Status.ToString(),
+            JsonSerializer.Deserialize<Dictionary<string, string>>(submission.AnswersJson) ?? [],
+            JsonSerializer.Deserialize<List<DayOfWeek>>(submission.SelectedTrainingDaysJson) ?? [],
+            submission.MatchedRuleId,
+            submission.MatchedPlanId,
+            matchedPlan?.Name,
+            submission.EnrollmentId);
+    }
 }

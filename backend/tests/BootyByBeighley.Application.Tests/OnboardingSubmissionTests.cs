@@ -213,6 +213,52 @@ public sealed class OnboardingSubmissionTests
     }
 
     [Fact]
+    public async Task Submit__GivenNearEndRetake__CreatesRecommendationWithoutMutatingEnrollment()
+    {
+        var fixture = CreateFixture();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var existing = PlanEnrollment.Create(
+            fixture.Student.Id,
+            fixture.Plan.Id,
+            ValidCommand(fixture).SelectedTrainingDays,
+            fixture.Plan.DurationWeeks,
+            today.AddDays(-32).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
+        var prior = CreateMatchedSubmission(fixture.Student.Id, fixture.Plan.Id, existing.Id);
+        fixture.OnboardingRepository.GetLatestMatchedAsync(fixture.Student.Id, Arg.Any<CancellationToken>())
+            .Returns(prior);
+        fixture.EnrollmentRepository.GetByIdAsync(existing.Id, Arg.Any<CancellationToken>())
+            .Returns(existing);
+        fixture.RuleRepository.GetActiveByPriorityAsync(Arg.Any<CancellationToken>()).Returns([
+            MatchingRule.Create(
+                0,
+                JsonSerializer.Serialize(new Dictionary<string, string>
+                {
+                    [OnboardingQuestionCatalog.PrimaryGoal] = "Build strength"
+                }),
+                fixture.Plan.Id)
+        ]);
+
+        var result = await fixture.Handler.ExecuteAsync(ValidCommand(fixture), CancellationToken.None);
+
+        Assert.True(result.RequiresCoachReview);
+        Assert.False(result.RequiresStudentAcceptance);
+        Assert.Equal(fixture.Plan.Id, result.MatchedPlan?.Id);
+        Assert.Null(result.Enrollment);
+        Assert.Equal(PlanEnrollmentStatus.Active, existing.Status);
+        await fixture.OnboardingRepository.Received(1).SaveSubmissionAsync(
+            Arg.Is<OnboardingSubmission>(submission =>
+                submission.Status == OnboardingSubmissionStatus.PhaseCoachApproval &&
+                submission.SourceEnrollmentId == existing.Id &&
+                submission.MatchedPlanId == fixture.Plan.Id),
+            Arg.Any<IReadOnlyList<QuestionnaireResponse>>(),
+            null,
+            null,
+            null,
+            null,
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Submit__GivenRetakeWithNoMatch__ArchivesPriorOnboardingEnrollmentAndPersistsReview()
     {
         var fixture = CreateFixture();

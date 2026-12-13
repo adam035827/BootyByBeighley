@@ -75,6 +75,8 @@ export class StudentHomeComponent implements OnInit {
   readonly editedTrainingDays = signal<number[]>([]);
   readonly requiredTrainingDayCount = signal(0);
   readonly isSavingTrainingDays = signal(false);
+  readonly acceptingRecommendation = signal(false);
+  readonly recommendationError = signal<string | null>(null);
   readonly trainingDaysError = signal<string | null>(null);
   readonly trainingDaysSaved = signal(false);
   readonly weekdays = [
@@ -196,6 +198,27 @@ export class StudentHomeComponent implements OnInit {
 
   async retakeQuestionnaire(): Promise<void> {
     await this.router.navigateByUrl('/student/onboarding?retake=true');
+  }
+
+  acceptPhaseRecommendation(): void {
+    const submissionId = this.onboardingStatus()?.latestSubmission?.id;
+    if (!submissionId || this.acceptingRecommendation()) return;
+    this.acceptingRecommendation.set(true);
+    this.recommendationError.set(null);
+    this.onboardingClient.acceptPhaseRecommendation(submissionId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.acceptingRecommendation.set(false);
+          this.loadPlans();
+        },
+        error: error => {
+          this.acceptingRecommendation.set(false);
+          this.recommendationError.set(
+            this.errorService.extractMessage(error as HttpErrorResponse),
+          );
+        },
+      });
   }
 
   canAdvanceProgression(): boolean {

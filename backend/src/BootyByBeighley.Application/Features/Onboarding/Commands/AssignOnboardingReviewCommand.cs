@@ -18,7 +18,8 @@ public sealed record OnboardingReviewAssignmentDto(
     Guid SubmissionId,
     Guid StudentId,
     Guid PlanId,
-    PlanEnrollmentDto Enrollment);
+    PlanEnrollmentDto? Enrollment,
+    bool RequiresStudentAcceptance);
 
 public sealed class AssignOnboardingReviewCommandHandler(
     IOnboardingRepository onboardingRepository,
@@ -46,7 +47,8 @@ public sealed class AssignOnboardingReviewCommandHandler(
 
         var submission = await onboardingRepository.GetByIdAsync(command.SubmissionId, ct)
             ?? throw new KeyNotFoundException("The onboarding submission was not found.");
-        if (submission.Status != OnboardingSubmissionStatus.CoachReview)
+        if (submission.Status is not (OnboardingSubmissionStatus.CoachReview or
+            OnboardingSubmissionStatus.PhaseCoachApproval))
             throw new InvalidOperationException("The onboarding submission is no longer pending review.");
 
         var plan = await planRepository.GetByIdAsync(command.TargetWorkoutPlanId, ct)
@@ -59,6 +61,24 @@ public sealed class AssignOnboardingReviewCommandHandler(
             throw new ArgumentException(
                 $"The student's selected days do not match the plan frequency of {plan.TrainingFrequencyDaysPerWeek}.",
                 nameof(command.TargetWorkoutPlanId));
+
+        if (submission.Status == OnboardingSubmissionStatus.PhaseCoachApproval)
+        {
+            submission.ApprovePhaseRecommendation(plan.Id, command.CoachId, DateTime.UtcNow);
+            await onboardingRepository.ResolveCoachReviewAsync(
+                submission,
+                null,
+                null,
+                null,
+                null,
+                ct);
+            return new OnboardingReviewAssignmentDto(
+                submission.Id,
+                submission.UserId,
+                plan.Id,
+                null,
+                true);
+        }
 
         var latestMatched = await onboardingRepository.GetLatestMatchedAsync(submission.UserId, ct);
         PlanEnrollmentEntity? priorEnrollment = null;
@@ -146,7 +166,8 @@ public sealed class AssignOnboardingReviewCommandHandler(
             submission.Id,
             submission.UserId,
             plan.Id,
-            ToDto(currentEnrollment));
+            ToDto(currentEnrollment),
+            false);
     }
 
     private static PlanEnrollmentDto ToDto(PlanEnrollmentEntity enrollment) => new(
