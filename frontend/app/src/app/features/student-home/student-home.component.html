@@ -165,12 +165,74 @@
         </div>
         <ul>
           @for (plan of plans(); track plan.enrollmentId) {
-            <li>
-              <strong>{{ plan.name }}</strong>
-              <span>{{ trainingDays(plan) }}</span>
+            <li class="student-home__plan">
+              <div>
+                <strong>{{ plan.name }}</strong>
+                <span>{{ trainingDays(plan) }}</span>
+              </div>
+              @if (editingEnrollmentId() === plan.enrollmentId) {
+                <form
+                  class="student-home__training-days-editor"
+                  (submit)="$event.preventDefault(); saveTrainingDays(plan)"
+                >
+                  <fieldset>
+                    <legend>
+                      Training days
+                      <span>{{ editedTrainingDays().length }}/{{ requiredTrainingDayCount() }}</span>
+                    </legend>
+                    <div class="student-home__day-options">
+                      @for (day of weekdays; track day.value) {
+                        <label>
+                          <input
+                            type="checkbox"
+                            [checked]="editedTrainingDays().includes(day.value)"
+                            [disabled]="isSavingTrainingDays()"
+                            (change)="toggleTrainingDay(day.value, $event)"
+                          />
+                          <span>{{ day.short }}</span>
+                        </label>
+                      }
+                    </div>
+                  </fieldset>
+                  <p class="student-home__editor-hint">
+                    Choose exactly {{ requiredTrainingDayCount() }} days. Changes take effect today and preserve prior history.
+                  </p>
+                  @if (trainingDaysError()) {
+                    <p class="student-home__inline-error" role="alert">{{ trainingDaysError() }}</p>
+                  }
+                  <div class="student-home__editor-actions">
+                    <button
+                      type="submit"
+                      class="student-home__primary"
+                      [disabled]="!canSaveTrainingDays()"
+                    >
+                      {{ isSavingTrainingDays() ? 'Saving...' : 'Save days' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="student-home__secondary"
+                      [disabled]="isSavingTrainingDays()"
+                      (click)="cancelTrainingDayEdit()"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              } @else {
+                <button
+                  type="button"
+                  class="student-home__edit-days"
+                  (click)="beginTrainingDayEdit(plan)"
+                >
+                  Edit training days
+                </button>
+              }
             </li>
           }
         </ul>
+        @if (trainingDaysSaved()) {
+          <p class="student-home__days-saved" role="status">Training days updated.</p>
+        }
       </section>
     }
   </section>

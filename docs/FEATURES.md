@@ -19,7 +19,7 @@ For the full product definition and all planned features see `docs/APP.md`.
 - **Status**: ✅ Complete
 - **Layer**: backend (Domain + Application + Infrastructure + API)
 - **Pattern**: Domain-driven design with repository pattern
-- **Description**: Coaches create multi-week workout programs with linked phases, difficulty, training frequency, and duration. Coaches select a student's training days when assigning a plan; student self-selection is planned. Plans can be draft or published, and students can hold multiple active plan enrollments.
+- **Description**: Coaches create multi-week workout programs with linked phases, difficulty, training frequency, and duration. Coaches select initial training days when assigning a plan; authenticated students can later edit the days on only their own active enrollments. Plans can be draft or published, and students can hold multiple active plan enrollments.
 - **Key files**:
   - `src/BootyByBeighley.Domain/WorkoutPlans/WorkoutPlan.cs`
   - `src/BootyByBeighley.Application/Features/WorkoutPlans/` (commands & queries)
@@ -58,7 +58,7 @@ For the full product definition and all planned features see `docs/APP.md`.
 - **Layer**: backend (Domain + Application + Infrastructure + API) + frontend (student home, workout execution, and history)
 - **Pattern**: CQRS commands/queries, repository pattern, generated NSwag client, Signal-driven Angular components
 - **Operational**: Authenticated students see all workouts scheduled today across active published plan enrollments, or the next shared upcoming date when today is empty. A Monday-based 7-day calendar supports Previous, Today, and Next navigation and labels occurrences Upcoming, Completed, or Missed. Clicking a completed/missed occurrence opens history. Only active enrollments generate occurrences; paused, completed, archived, or replaced enrollments remain history and do not produce schedule items. The deterministic schedule starts from the enrollment date, follows the selected training days, and cycles ordered plan workouts. `ScheduledDate` is persisted on each new log and protected by a unique enrollment/date index, so recurring workouts cannot share an occurrence log. Students can start or resume date-scoped sessionStorage drafts, enter actual sets/reps/weight/duration, retain failed-save operation IDs, save private notes, mark complete/missed, and submit optional feedback. The history screen shows date, workout, plan, status, planned/logged duration, actual movement/set results, notes, missed reason, and feedback.
-- **Remaining gaps**: Rich video player, captions/background-audio behavior, endpoint-level authorization/integration tests, and PR celebration/history UI. Student self-selection and day editing are not implemented. Missed entries and feedback are persisted but are not represented as distinct coach activity-feed event types.
+- **Remaining gaps**: Rich video player, captions/background-audio behavior, endpoint-level authorization/integration tests, and PR celebration/history UI. Missed entries and feedback are persisted but are not represented as distinct coach activity-feed event types.
 - **Migration**: `20261212120000_AddWorkoutScheduledOccurrence` adds the nullable legacy-compatible `ScheduledDate` column and filtered uniqueness index.
 - **Key files**:
   - `backend/src/BootyByBeighley.Api/Features/StudentEndpoints.cs`
@@ -83,11 +83,11 @@ For the full product definition and all planned features see `docs/APP.md`.
 ---
 
 ### Coach-Managed Plan Enrollment
-- **Status**: ✅ Operational assignment, training-day selection, lifecycle controls, plan swap, and history preservation; student self-selection and matching remain pending
-- **Layer**: backend (Domain + Application + Infrastructure + API) + frontend (coach student roster)
+- **Status**: ✅ Operational coach assignment/lifecycle controls plus authenticated student training-day editing
+- **Layer**: backend (Domain + Application + Infrastructure + API) + frontend (coach student roster and student home)
 - **Pattern**: Domain-driven design, CQRS command/query handlers, generated NSwag client, Signal-driven Angular UI
-- **Operational**: Coaches assign a published plan to a student with a valid effective start date and exactly the plan's required number of distinct training days. Students may have multiple active plans. An untouched active same-plan enrollment can be revised in place. Once it has workout history, a schedule change archives that enrollment and atomically creates a replacement effective today or later. Coaches can pause/resume unexpired enrollments, complete/archive active or paused enrollments, and swap to a different published plan. Replaced and terminal enrollments remain immutable history and only active enrollments contribute schedule occurrences. The roster and student schedule update from the active assignment immediately.
-- **Remaining gaps**: Student self-selection/day editing, auto-renewal and phase progression, questionnaire capture and rule-based matching, and endpoint-level authorization/integration coverage.
+- **Operational**: Coaches assign a published plan with a valid effective start date and exactly the plan's required number of distinct training days. Students may have multiple active plans. Authenticated students may edit only an active enrollment they own; they cannot assign plans or swap plans. Day selections must be distinct and exactly match plan frequency. An untouched future-start enrollment revises in place. A past-started or logged enrollment archives and is replaced by a new same-day-effective enrollment starting today, retaining prior schedule history. Coaches can pause/resume unexpired enrollments, complete/archive active or paused enrollments, and swap plans. A successful student edit immediately refreshes My Plans, Today, and the weekly schedule.
+- **Remaining gaps**: Questionnaire automation and onboarding, auto-renewal, phase progression, and endpoint-level authorization/integration coverage.
 - **Key files**:
   - `backend/src/BootyByBeighley.Domain/PlanEnrollments/PlanEnrollment.cs`
   - `backend/src/BootyByBeighley.Application/Features/PlanEnrollment/`
@@ -362,16 +362,18 @@ For the full product definition and all planned features see `docs/APP.md`.
 ### Plan Completion & Auto-Renewal Logic
 - **Status**: 📋 Planned
 - **Layer**: backend
-- **Description**: **2 weeks before a plan ends**, prompt student to re-take questionnaire and choose what comes next. If student does not act, the plan **auto-renews** (restarts from week 1) at the end date. Student can change plan at any time regardless of progress.
+- **Description**: **2 weeks before a plan ends**, prompt the student to re-take the questionnaire. If the student does not act, the plan **auto-renews** (restarts from week 1) at the end date. Any resulting plan assignment or swap is performed by questionnaire automation or the coach; students cannot directly assign or swap plans.
 - **Backend work**: Add scheduled job or cron trigger to send renewal prompts
 
 ---
 
-### Student Day Self-Selection Management
-- **Status**: 📋 Planned — coach-managed training-day selection is operational
+### Student Training-Day Self-Selection and Editing
+- **Status**: ✅ Operational
 - **Layer**: backend + frontend
-- **Description**: Allow students to select or change their preferred training days after the coach assigns a plan. The coach currently controls these values from the student roster. Student changes must maintain the plan frequency (for example, a 3-day/week plan requires exactly 3 selected days) and continue driving the home screen schedule and future notifications.
-- **Related entities**: `PlanEnrollment.SelectedTrainingDays` and the coach assignment command are already operational
+- **Description**: An authenticated student can select or edit training days for only an active plan enrollment owned by that student. The chosen weekdays are distinct and must exactly equal the plan frequency (for example, 3 days/week requires 3 unique weekdays). The workflow does not let students assign a plan, change frequency, or swap plans.
+- **History-safe behavior**: An untouched future enrollment is revised in place. A started or logged enrollment is archived, and a replacement active enrollment begins today with the new same-day schedule, so prior occurrences and logs retain their original enrollment meaning.
+- **Refresh behavior**: A successful save reloads My Plans, Today, and the current weekly calendar immediately.
+- **Key files**: `backend/src/BootyByBeighley.Application/Features/PlanEnrollment/Commands/UpdateMyTrainingDaysCommand.cs`, `backend/src/BootyByBeighley.Api/Features/StudentEndpoints.cs`, `frontend/app/src/app/features/student-home/`
 
 ---
 
@@ -470,8 +472,8 @@ This audit reflects the source currently present in `backend/src/` and `frontend
 | Coach content management | 🟡 | Plans and Movements support listing and creation; a plan editor supports ordered workouts, movement prescriptions, reordering, and complete-draft publishing; editing/deleting, video attachment, and matching rules remain pending |
 | Workout-plan APIs | ✅ | Create, nested read, publish, coach-list, add-workout, add-movement, and reorder endpoints are active behind the Coach policy and use generated frontend clients |
 | Movement APIs and video storage | 🟡 | Movement creation/listing, video upload to Blob Storage, caption storage, and signed-video-URL behavior exist; no active UI and storage requires valid Azure configuration |
-| Plan enrollment APIs | ✅ | Coach-protected assignment, exact-day selection, safe revision/archive-and-replace, pause/resume/complete/archive, history-preserving plan swap, active-only scheduling, and re-enrollment are operational; student self-selection and questionnaire matching remain pending |
-| Student plans and workout execution | ✅/🟡 | `/student` computes Today/next and Monday-based weekly occurrences across active plans, exposes occurrence statuses and navigation, supports Resume and detailed history, and routes into nested execution; rich playback and PR/progress presentation remain partial |
+| Plan enrollment APIs | ✅ | Coach-protected assignment/lifecycle/swap and student-owned active-enrollment day editing are operational, including exact distinct-day frequency, same-day history-safe versioning, active-only scheduling, and immediate Today/week refresh; questionnaire automation and onboarding remain pending |
+| Student plans and workout execution | ✅/🟡 | `/student` computes Today/next and Monday-based weekly occurrences across active plans, supports student-owned training-day editing with immediate refresh, exposes statuses/navigation, Resume, and history, and routes into nested execution; rich playback and PR/progress presentation remain partial |
 | Workout logging and PR detection | ✅ | Student endpoints log complete/missed outcomes, preserve set performance and private notes, use operation-ID idempotency for completion, and update PRs transactionally by canonical movement |
 | Workout feedback | 🟡 | Student endpoint persists optional 1–5 rating/comment after a completed save, with retry from the completion UI; coach attention/activity event integration remains incomplete |
 | Questionnaires and matching | 📦 | Domain entities and EF configurations exist; no commands, queries, endpoints, or UI implement questionnaire capture or rule execution |
@@ -486,7 +488,7 @@ This audit reflects the source currently present in `backend/src/` and `frontend
 ### Student scheduling, execution, and history
 - **Status**: ✅ Operational authenticated slice; 🟡 broader progress product overall
 - **Behavior**: The Student-guarded home computes all active-enrollment workout occurrences due today from enrollment start dates, selected training days, and ordered workouts, or shows the earliest upcoming date. A Monday-based 7-day calendar provides Previous, Today, and Next navigation, displays Upcoming/Completed/Missed statuses, and opens history for logged occurrences. Paused, completed, archived, and replaced enrollments are excluded from active schedule generation. `/student/workouts/:planEnrollmentId/:workoutId` carries a scheduled-date occurrence, restores local set/note drafts, supports Resume, and saves completion or missed status idempotently. `/student/history` shows dated plan/workout results, actual set metrics, private notes, missed reasons, and feedback.
-- **Limits**: Rich video/caption playback, background-audio control, aggregate progress charts, student day editing, PR celebration/history, and coach missed/feedback event display remain pending. Endpoint-level authorization/CSRF integration tests are still missing.
+- **Limits**: Rich video/caption playback, background-audio control, aggregate progress charts, PR celebration/history, and coach missed/feedback event display remain pending. Endpoint-level authorization/CSRF integration tests are still missing.
 - **Coverage**: Backend scheduling/history/logging tests, Vitest component coverage, and 375px Playwright coverage across configured browsers exercise calendar navigation/status, Today/next, Resume, execution, missed, and history behavior.
 - **Key files**: `frontend/app/src/app/features/student-home/`, `frontend/app/src/app/features/workout-execution/`, `frontend/app/src/app/features/workout-history/`, `backend/src/BootyByBeighley.Api/Features/StudentEndpoints.cs`, `backend/src/BootyByBeighley.Application/Features/WorkoutScheduling/`
 
@@ -506,7 +508,7 @@ This audit reflects the source currently present in `backend/src/` and `frontend
 ### Student roster dashboard
 - **Status**: ✅/🟡 Operational enrollment lifecycle; attention indicators remain partial
 - **Behavior**: Loads students from `GET /api/v1/coach/students`; renders name, email, active plans, training days, last-workout date, loading, error, and empty states. The coach can assign a published plan, update an active same-plan assignment, pause/resume an unexpired enrollment, complete/archive an active or paused enrollment, and swap to another published plan. Updates or swaps with logged history retain the prior enrollment as immutable historical data and remove it from active schedule generation.
-- **Limits**: `hasPendingFeedback` and `hasUnreadPrs` are still `false` in the backend. Students cannot self-select or edit training days, and endpoint integration coverage remains pending. The roster uses generated clients and requires the Coach policy.
+- **Limits**: `hasPendingFeedback` and `hasUnreadPrs` are still `false` in the backend. Students can edit only their own active enrollment days and cannot assign or swap plans from the student flow; endpoint integration coverage remains pending. The roster uses generated clients and requires the Coach policy.
 - **Key files**: `frontend/app/src/app/features/coach-dashboard/pages/students/`, `backend/src/BootyByBeighley.Application/Features/Users/Queries/GetStudentsForCoachQuery.cs`
 
 ### Coach activity feed
@@ -536,9 +538,9 @@ This audit reflects the source currently present in `backend/src/` and `frontend
 - **Limits**: Registration has a frontend flow; password reset/change and account recovery remain pending. Production coach provisioning remains a controlled administrative operation.
 
 ### Student plans, schedule, and progress summary
-- **Status**: 🟡 Partial slice; calendar and history are operational
-- **Behavior**: The authenticated student home consumes active published plans, a Today/next schedule, and a Monday-based 7-day calendar derived from selected training days. The calendar supports Previous/Today/Next navigation and Upcoming/Completed/Missed statuses, and a dedicated history route displays completed and missed workout details. Aggregate completed-workout, missed-workout, and personal-record count APIs also exist.
-- **Limits**: Student day editing, aggregate progress visualization, questionnaire matching, auto-renewal/phase progression, and endpoint-level authorization coverage remain pending.
+- **Status**: 🟡 Partial slice; calendar, history, and student day editing are operational
+- **Behavior**: The authenticated student home consumes active published plans, a Today/next schedule, and a Monday-based 7-day calendar derived from selected training days. Students can edit only their own active enrollment days using an exact, distinct weekday count matching plan frequency. Untouched future assignments revise in place; past-started or logged assignments archive and create a replacement effective today. Saves immediately refresh plans, Today, and the current week. The calendar supports Previous/Today/Next navigation and Upcoming/Completed/Missed statuses, and history displays completed and missed workout details. Aggregate completed-workout, missed-workout, and personal-record count APIs also exist.
+- **Limits**: Questionnaire automation and onboarding, auto-renewal, phase progression, aggregate progress visualization, and endpoint-level authorization coverage remain pending. Students still cannot assign or swap plans.
 
 ### Workout plan lifecycle
 - **Status**: 🟡 Partial slice
@@ -552,8 +554,8 @@ This audit reflects the source currently present in `backend/src/` and `frontend
 
 ### Plan enrollment
 - **Status**: ✅ Operational enrollment lifecycle slice
-- **Behavior**: Coach-protected UI and APIs can assign a published plan with selected training days, retrieve student enrollments, revise untouched active assignments, archive and replace logged assignments atomically, pause/resume unexpired enrollments, complete/archive active or paused enrollments, and swap to another published plan. Replaced and terminal enrollments retain their history and are excluded from active-only student schedules.
-- **Limits**: Student self-selection/day editing, questionnaire matching, auto-renewal, phase progression, and endpoint-level integration coverage remain pending.
+- **Behavior**: Coach-protected UI and APIs can assign a published plan with selected training days, retrieve student enrollments, revise untouched active assignments, archive and replace logged assignments atomically, pause/resume unexpired enrollments, complete/archive active or paused enrollments, and swap to another published plan. Student-protected UI and APIs can edit distinct training days on only the authenticated student's own active enrollment; exact plan frequency is required, untouched future enrollments revise in place, and past-started or logged enrollments archive with a replacement effective today. Replaced and terminal enrollments retain history and are excluded from active-only schedules.
+- **Limits**: Questionnaire automation and onboarding, auto-renewal, phase progression, and endpoint-level integration coverage remain pending. Student plan assignment and swap remain coach-only.
 
 ## Domain and Infrastructure Capabilities Without an Active User Workflow
 
@@ -564,8 +566,8 @@ This audit reflects the source currently present in `backend/src/` and `frontend
 
 ### Workout scheduling and plan progression
 - **Status**: 🟡 Partial operational slice; calendar complete, progression pending
-- **Implemented logic**: Plans have duration, weekly frequency, ordered workouts, enrollment start/coach-selected days, and lifecycle status. The API computes Today, next, and Monday-based 7-day occurrences only from active published enrollments, applies stable occurrence statuses, and logs stable occurrence dates. Previous/Today/Next calendar navigation is operational.
-- **Missing integration**: Student day-selection editing, questionnaire-driven phase progression, and an auto-renewal job remain inactive.
+- **Implemented logic**: Plans have duration, weekly frequency, ordered workouts, enrollment start/current selected days, and lifecycle status. The API computes Today, next, and Monday-based 7-day occurrences only from active published enrollments, applies stable occurrence statuses, and logs stable occurrence dates. Previous/Today/Next calendar navigation and authenticated student-owned day editing with immediate schedule refresh are operational.
+- **Missing integration**: Questionnaire automation and onboarding, questionnaire-driven phase progression, and an auto-renewal job remain inactive.
 
 ### Persistence and repositories
 - **Status**: ✅ Operational backend foundation
@@ -581,8 +583,8 @@ This audit reflects the source currently present in `backend/src/` and `frontend
 
 ### Student experience
 - **Status**: 🟡 Partial operational slice
-- **Current routes**: `/student` provides Today/next selected-day scheduling, a Monday-based 7-day calendar with Previous/Today/Next navigation, active-plan context, occurrence status, Resume, history navigation, and sign-out. `/student/workouts/:planEnrollmentId/:workoutId` provides nested execution and draft recovery. `/student/history` provides detailed completed and missed workout history. Paused/completed/archived enrollments do not appear in active schedules.
-- **Remaining work**: Student day editing, aggregate progress charts, rich video/caption playback, background-audio controls, profile, and PR celebration/history are still missing.
+- **Current routes**: `/student` provides Today/next selected-day scheduling, a Monday-based 7-day calendar with Previous/Today/Next navigation, active-plan context, occurrence status, Resume, history navigation, sign-out, and exact-frequency editing for the signed-in student's own active enrollments. Successful edits refresh plans, Today, and the current week immediately. `/student/workouts/:planEnrollmentId/:workoutId` provides nested execution and draft recovery. `/student/history` provides detailed completed and missed workout history. Paused/completed/archived enrollments do not appear in active schedules.
+- **Remaining work**: Questionnaire automation and onboarding, auto-renewal, phase progression, aggregate progress charts, rich video/caption playback, background-audio controls, profile, and PR celebration/history are still missing. Students cannot assign plans or swap plans.
 
 ### Authentication experience
 - **Status**: 🟡 Core flow implemented; lifecycle pending
@@ -611,16 +613,16 @@ This audit reflects the source currently present in `backend/src/` and `frontend
 | Authorization integration | Endpoint-level Cookie/CSRF/Coach/Student integration tests are still pending; a live local coach login and protected roster request were smoke-tested manually |
 | Mobile/touch/375px workflows | Playwright runs the student calendar/schedule/history and workout execution flows, plus coach enrollment lifecycle flows, at phone width across configured browsers |
 | Coach plan/movement content | Content component tests cover tabs, list/error/empty states, create flows, publication eligibility, publishing, and retry behavior; plan query/empty-publish handler tests cover backend mapping and invariants |
-| Student scheduling, execution, and history | Backend tests cover Monday-range occurrence generation, active-only cycling, statuses, history projection, logging, and PR behavior; Vitest and Playwright cover calendar navigation/statuses, Today/next display, Resume, execution, missed saving, retry keys, draft retention, history, and 375px layout |
-| Workout endpoint integration | Student Cookie/CSRF/ownership/published-plan validation and end-to-end feedback/PR/coach-activity persistence still need endpoint-level integration coverage |
-| Video upload, student day self-selection, questionnaire matching, rich media, PR UI | No focused end-to-end coverage is present for these remaining workflows |
+| Student scheduling, execution, and history | Backend tests cover Monday-range occurrence generation, active-only cycling, statuses, history projection, logging, PR behavior, and exact-frequency student-owned day updates/versioning; Vitest covers the generated-client edit flow and immediate Today/week reload, while Playwright covers calendar navigation/statuses, Today/next display, Resume, execution, missed saving, retry keys, draft retention, history, and 375px layout |
+| Workout endpoint integration | Student Cookie/CSRF/ownership/published-plan validation and end-to-end feedback/PR/coach-activity persistence still need endpoint-level integration coverage; the training-day update also needs endpoint-level ownership/authorization coverage |
+| Video upload, questionnaire matching, rich media, PR UI | No focused end-to-end coverage is present for these remaining workflows; focused student day-edit component and backend handler tests exist, but authenticated endpoint/E2E coverage remains pending |
 
 ## Highest-Priority Audit Gaps
 
 1. Complete the production auth lifecycle: password recovery/change, passkeys, lockout, cookie proxy configuration, and endpoint integration tests.
-2. Add endpoint integration tests for Student authorization/ownership, CSRF, completion idempotency, missed logging, feedback persistence, coach assignment/lifecycle, and coach activity propagation.
-3. Add student self-selection and training-day editing around the operational schedule without changing a plan's required frequency.
-4. Add auto-renewal, questionnaire matching, and phase-progression workflows while preserving enrollment history.
+2. Add endpoint integration tests for Student authorization/ownership, CSRF, completion idempotency, missed logging, feedback persistence, training-day updates, coach assignment/lifecycle, and coach activity propagation.
+3. Add questionnaire automation and registration-to-questionnaire onboarding while preserving enrollment history.
+4. Add auto-renewal and phase-progression workflows while preserving enrollment history.
 5. Add progress analytics and PR celebration/history UI while keeping roster feedback/PR flags truthful.
 6. Add rich captioned video playback, the background-audio/native audio-session behavior, and movement video/caption editing.
 7. Add questionnaire/matching-rule management plus registration-to-questionnaire onboarding, and extend mobile Playwright coverage to those remaining workflows.

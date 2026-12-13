@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using BootyByBeighley.Application.Common.Interfaces;
+using BootyByBeighley.Application.Features.PlanEnrollment.Commands;
 using BootyByBeighley.Application.Features.PlanEnrollment.Queries;
 using BootyByBeighley.Application.Features.Users.Queries;
 using BootyByBeighley.Application.Features.WorkoutLogging.Commands;
@@ -32,6 +33,16 @@ public static class StudentEndpoints
         group.MapGet("/my/workout-history", GetMyWorkoutHistory)
             .WithName("GetMyWorkoutHistory")
             .Produces<List<WorkoutHistoryEntryDto>>();
+
+        group.MapPut("/my/plan-enrollments/{planEnrollmentId:guid}/training-days", UpdateMyTrainingDays)
+            .WithName("UpdateMyTrainingDays")
+            .WithParameterValidation()
+            .RequireAntiforgery()
+            .Produces<PlanEnrollmentDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapGet("/my/plan-enrollments/{planEnrollmentId:guid}/workouts/{workoutId:guid}", GetWorkoutExecution)
             .WithName("GetWorkoutExecution")
@@ -134,6 +145,55 @@ public static class StudentEndpoints
             new GetWorkoutHistoryQuery(studentId),
             http.RequestAborted);
         return Results.Ok(result);
+    }
+
+    private static async Task<IResult> UpdateMyTrainingDays(
+        Guid planEnrollmentId,
+        UpdateMyTrainingDaysRequest request,
+        HttpContext http,
+        ICommandHandler<UpdateMyTrainingDaysCommand, PlanEnrollmentDto> handler)
+    {
+        if (!TryGetStudentId(http, out var studentId))
+            return UnauthorizedProblem(http);
+
+        try
+        {
+            var result = await handler.ExecuteAsync(
+                new UpdateMyTrainingDaysCommand(
+                    studentId,
+                    planEnrollmentId,
+                    request.SelectedTrainingDays),
+                http.RequestAborted);
+            return Results.Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return TrainingDaysProblem(http, ex.Message, StatusCodes.Status400BadRequest, "Invalid training days");
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return TrainingDaysProblem(http, ex.Message, StatusCodes.Status404NotFound, "Plan enrollment not found");
+        }
+        catch (InvalidOperationException ex)
+        {
+            var status = ex is BootyByBeighley.Application.Common.Exceptions.PlanEnrollmentConflictException
+                ? StatusCodes.Status409Conflict
+                : StatusCodes.Status403Forbidden;
+            return TrainingDaysProblem(http, ex.Message, status, "Training days could not be updated");
+        }
+    }
+
+    private static IResult TrainingDaysProblem(
+        HttpContext http,
+        string detail,
+        int statusCode,
+        string title)
+    {
+        return Results.Problem(
+            title: title,
+            detail: detail,
+            instance: http.Request.Path,
+            statusCode: statusCode);
     }
 
     private static async Task<IResult> GetWorkoutExecution(
@@ -320,6 +380,9 @@ public sealed record CompleteWorkoutRequest(
         }
     }
 }
+
+public sealed record UpdateMyTrainingDaysRequest(
+    [Required, MinLength(1)] List<DayOfWeek> SelectedTrainingDays);
 
 public sealed record MarkWorkoutMissedRequest(
     [StringLength(500)] string? Reason,

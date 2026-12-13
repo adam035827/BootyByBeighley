@@ -61,6 +61,27 @@ export class StudentHomeComponent implements OnInit {
   readonly weekError = signal<string | null>(null);
   readonly isLoggingOut = signal(false);
   readonly logoutError = signal<string | null>(null);
+  readonly editingEnrollmentId = signal<string | null>(null);
+  readonly editedTrainingDays = signal<number[]>([]);
+  readonly requiredTrainingDayCount = signal(0);
+  readonly isSavingTrainingDays = signal(false);
+  readonly trainingDaysError = signal<string | null>(null);
+  readonly trainingDaysSaved = signal(false);
+  readonly weekdays = [
+    { value: 1, short: 'Mon', name: 'Monday' },
+    { value: 2, short: 'Tue', name: 'Tuesday' },
+    { value: 3, short: 'Wed', name: 'Wednesday' },
+    { value: 4, short: 'Thu', name: 'Thursday' },
+    { value: 5, short: 'Fri', name: 'Friday' },
+    { value: 6, short: 'Sat', name: 'Saturday' },
+    { value: 0, short: 'Sun', name: 'Sunday' },
+  ];
+  readonly canSaveTrainingDays = computed(() =>
+    this.editingEnrollmentId() !== null &&
+    this.editedTrainingDays().length === this.requiredTrainingDayCount() &&
+    new Set(this.editedTrainingDays()).size === this.requiredTrainingDayCount() &&
+    !this.isSavingTrainingDays(),
+  );
 
   ngOnInit(): void {
     this.loadPlans();
@@ -167,6 +188,54 @@ export class StudentHomeComponent implements OnInit {
   trainingDays(plan: StudentPlanDto): string {
     const labels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     return plan.trainingDays.map(day => labels[day]).join(' · ');
+  }
+
+  beginTrainingDayEdit(plan: StudentPlanDto): void {
+    this.editingEnrollmentId.set(plan.enrollmentId);
+    this.editedTrainingDays.set([...plan.trainingDays]);
+    this.requiredTrainingDayCount.set(plan.trainingDays.length);
+    this.trainingDaysError.set(null);
+    this.trainingDaysSaved.set(false);
+  }
+
+  cancelTrainingDayEdit(): void {
+    if (this.isSavingTrainingDays()) return;
+    this.editingEnrollmentId.set(null);
+    this.trainingDaysError.set(null);
+  }
+
+  toggleTrainingDay(day: number, event: Event): void {
+    const isSelected = (event.target as HTMLInputElement).checked;
+    this.editedTrainingDays.update(days =>
+      isSelected
+        ? [...new Set([...days, day])]
+        : days.filter(selectedDay => selectedDay !== day),
+    );
+    this.trainingDaysError.set(null);
+    this.trainingDaysSaved.set(false);
+  }
+
+  saveTrainingDays(plan: StudentPlanDto): void {
+    if (!this.canSaveTrainingDays()) return;
+
+    this.isSavingTrainingDays.set(true);
+    this.trainingDaysError.set(null);
+    this.studentClient.updateMyTrainingDays(plan.enrollmentId, {
+      selectedTrainingDays: [...this.editedTrainingDays()],
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.isSavingTrainingDays.set(false);
+        this.editingEnrollmentId.set(null);
+        this.trainingDaysSaved.set(true);
+        this.loadPlans();
+      },
+      error: error => {
+        this.isSavingTrainingDays.set(false);
+        this.trainingDaysError.set(
+          this.errorService.extractMessage(error as HttpErrorResponse),
+        );
+      },
+    });
   }
 
   formatScheduleDate(value: string): string {

@@ -83,6 +83,7 @@ describe('StudentHomeComponent', () => {
     getMyPlans: ReturnType<typeof vi.fn>;
     getMySchedule: ReturnType<typeof vi.fn>;
     getMyWeekSchedule: ReturnType<typeof vi.fn>;
+    updateMyTrainingDays: ReturnType<typeof vi.fn>;
   };
   const auth = {
     currentUser: signal<CurrentUserDto | null>(student),
@@ -98,6 +99,15 @@ describe('StudentHomeComponent', () => {
       getMyPlans: vi.fn(),
       getMySchedule: vi.fn(),
       getMyWeekSchedule: vi.fn().mockReturnValue(of(weekSchedule)),
+      updateMyTrainingDays: vi.fn().mockReturnValue(of({
+        id: 'replacement-1',
+        studentId: 'student-1',
+        planId: 'plan-1',
+        startDate: '2026-12-12T00:00:00Z',
+        endDate: '2027-02-01T00:00:00Z',
+        selectedTrainingDays: [2, 4, 6],
+        status: 'Active',
+      })),
     };
 
     await TestBed.configureTestingModule({
@@ -224,6 +234,42 @@ describe('StudentHomeComponent', () => {
 
     expect(previous).not.toEqual(today);
     expect(next).not.toEqual(today);
+  });
+
+  it('requires the plan frequency and saves student training days through the generated client', () => {
+    studentClient.getMyPlans.mockReturnValue(of(plans));
+    studentClient.getMySchedule.mockReturnValue(of(todaySchedule));
+    createComponent();
+
+    fixture.componentInstance.beginTrainingDayEdit(plans[0]);
+    fixture.componentInstance.toggleTrainingDay(1, { target: { checked: false } } as unknown as Event);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.canSaveTrainingDays()).toBe(false);
+
+    fixture.componentInstance.toggleTrainingDay(2, { target: { checked: true } } as unknown as Event);
+    fixture.componentInstance.saveTrainingDays(plans[0]);
+
+    expect(studentClient.updateMyTrainingDays).toHaveBeenCalledWith('enrollment-1', {
+      selectedTrainingDays: [3, 5, 2],
+    });
+    expect(fixture.componentInstance.trainingDaysSaved()).toBe(true);
+    expect(studentClient.getMyWeekSchedule).toHaveBeenCalledTimes(2);
+  });
+
+  it('retains selected training days and shows the error when save fails', () => {
+    studentClient.getMyPlans.mockReturnValue(of(plans));
+    studentClient.getMySchedule.mockReturnValue(of(todaySchedule));
+    studentClient.updateMyTrainingDays.mockReturnValue(throwError(() => new Error('network')));
+    createComponent();
+
+    fixture.componentInstance.beginTrainingDayEdit(plans[1]);
+    fixture.componentInstance.toggleTrainingDay(2, { target: { checked: false } } as unknown as Event);
+    fixture.componentInstance.toggleTrainingDay(1, { target: { checked: true } } as unknown as Event);
+    fixture.componentInstance.saveTrainingDays(plans[1]);
+
+    expect(fixture.componentInstance.editedTrainingDays()).toEqual([4, 1]);
+    expect(fixture.componentInstance.trainingDaysError()).toBe('Server error');
+    expect(fixture.componentInstance.editingEnrollmentId()).toBe('enrollment-2');
   });
 
   it('shows an empty state without active schedule data', () => {

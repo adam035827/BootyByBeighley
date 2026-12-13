@@ -48,6 +48,7 @@ public static class DependencyInjection
 
         // Plan Enrollment Commands
         services.AddScoped<ICommandHandler<EnrollStudentToPlanCommand, PlanEnrollmentDto>, EnrollStudentToPlanCommandHandler>();
+        services.AddScoped<ICommandHandler<UpdateMyTrainingDaysCommand, PlanEnrollmentDto>, UpdateMyTrainingDaysCommandHandler>();
         services.AddScoped<ICommandHandler<PausePlanEnrollmentCommand, PlanEnrollmentLifecycleDto>, PausePlanEnrollmentCommandHandler>();
         services.AddScoped<ICommandHandler<ResumePlanEnrollmentCommand, PlanEnrollmentLifecycleDto>, ResumePlanEnrollmentCommandHandler>();
         services.AddScoped<ICommandHandler<CompletePlanEnrollmentCommand, PlanEnrollmentLifecycleDto>, CompletePlanEnrollmentCommandHandler>();
