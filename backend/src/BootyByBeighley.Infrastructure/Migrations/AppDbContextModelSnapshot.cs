@@ -53,7 +53,9 @@ namespace BootyByBeighley.Infrastructure.Migrations
 
                     b.HasIndex("IsActive");
 
-                    b.HasIndex("Priority");
+                    b.HasIndex("Priority")
+                        .IsUnique()
+                        .HasFilter("\"IsActive\" = TRUE");
 
                     b.HasIndex("TargetWorkoutPlanId");
 
@@ -197,6 +199,73 @@ namespace BootyByBeighley.Infrastructure.Migrations
                     b.ToTable("PlanEnrollments");
                 });
 
+            modelBuilder.Entity("BootyByBeighley.Domain.Questionnaires.OnboardingSubmission", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AnswersJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<Guid?>("EnrollmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("MatchedPlanId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("MatchedRuleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ReviewedByCoachId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SelectedTrainingDaysJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<Guid?>("SourceEnrollmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnrollmentId");
+
+                    b.HasIndex("MatchedPlanId");
+
+                    b.HasIndex("MatchedRuleId");
+
+                    b.HasIndex("ReviewedByCoachId");
+
+                    b.HasIndex("SourceEnrollmentId");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("UserId", "OperationId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "SubmittedAt");
+
+                    b.ToTable("OnboardingSubmissions");
+                });
+
             modelBuilder.Entity("BootyByBeighley.Domain.Questionnaires.Questionnaire", b =>
                 {
                     b.Property<Guid>("Id")
@@ -252,6 +321,9 @@ namespace BootyByBeighley.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<Guid?>("SubmissionId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
@@ -262,6 +334,10 @@ namespace BootyByBeighley.Infrastructure.Migrations
                     b.HasIndex("QuestionnaireId");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("SubmissionId", "QuestionnaireId")
+                        .IsUnique()
+                        .HasFilter("\"SubmissionId\" IS NOT NULL");
 
                     b.ToTable("QuestionnaireResponses");
                 });
@@ -697,6 +773,40 @@ namespace BootyByBeighley.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("BootyByBeighley.Domain.Questionnaires.OnboardingSubmission", b =>
+                {
+                    b.HasOne("BootyByBeighley.Domain.PlanEnrollments.PlanEnrollment", null)
+                        .WithMany()
+                        .HasForeignKey("EnrollmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("BootyByBeighley.Domain.WorkoutPlans.WorkoutPlan", null)
+                        .WithMany()
+                        .HasForeignKey("MatchedPlanId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("BootyByBeighley.Domain.MatchingRules.MatchingRule", null)
+                        .WithMany()
+                        .HasForeignKey("MatchedRuleId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("BootyByBeighley.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("ReviewedByCoachId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("BootyByBeighley.Domain.PlanEnrollments.PlanEnrollment", null)
+                        .WithMany()
+                        .HasForeignKey("SourceEnrollmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("BootyByBeighley.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("BootyByBeighley.Domain.Questionnaires.QuestionnaireResponse", b =>
                 {
                     b.HasOne("BootyByBeighley.Domain.Questionnaires.Questionnaire", null)
@@ -705,11 +815,18 @@ namespace BootyByBeighley.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("BootyByBeighley.Domain.Questionnaires.OnboardingSubmission", "Submission")
+                        .WithMany()
+                        .HasForeignKey("SubmissionId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("BootyByBeighley.Domain.Users.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Submission");
                 });
 
             modelBuilder.Entity("BootyByBeighley.Domain.WorkoutLogs.MissedWorkout", b =>

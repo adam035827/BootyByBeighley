@@ -3,8 +3,11 @@ import { provideRouter } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 import {
   Coach_DashboardClient,
+  MatchingRuleDto,
   MovementItemDto,
   MovementsClient,
+  OnboardingClient,
+  QuestionnaireDto,
   WorkoutPlanItemDto,
   WorkoutPlansClient,
 } from '../../../../core/api/api';
@@ -22,6 +25,15 @@ describe('ContentComponent', () => {
     publishWorkoutPlan: ReturnType<typeof vi.fn>;
   };
   let movementsClient: { createMovement: ReturnType<typeof vi.fn> };
+  let onboardingClient: {
+    getActiveQuestionnaire: ReturnType<typeof vi.fn>;
+    getMatchingRules: ReturnType<typeof vi.fn>;
+    createMatchingRule: ReturnType<typeof vi.fn>;
+    updateMatchingRule: ReturnType<typeof vi.fn>;
+    deactivateMatchingRule: ReturnType<typeof vi.fn>;
+    getOnboardingReviews: ReturnType<typeof vi.fn>;
+    assignOnboardingReview: ReturnType<typeof vi.fn>;
+  };
 
   const plan: WorkoutPlanItemDto = {
     id: 'plan-1',
@@ -33,6 +45,31 @@ describe('ContentComponent', () => {
     enrolledStudentsCount: 6,
     workoutCount: 1,
     isPublished: false,
+  };
+
+  const questions: QuestionnaireDto[] = [
+    {
+      id: 'question-1',
+      questionNumber: 1,
+      key: 'goal',
+      question: 'What is your primary goal?',
+      options: ['Tone', 'Strength'],
+    },
+    {
+      id: 'question-2',
+      questionNumber: 2,
+      key: 'training_frequency',
+      question: 'How many days can you train?',
+      options: ['2', '3', '4'],
+    },
+  ];
+
+  const rule: MatchingRuleDto = {
+    id: 'rule-1',
+    priority: 10,
+    conditions: { goal: 'Strength', training_frequency: '3' },
+    targetWorkoutPlanId: 'plan-1',
+    isActive: true,
   };
 
   const movement: MovementItemDto = {
@@ -58,6 +95,20 @@ describe('ContentComponent', () => {
     movementsClient = {
       createMovement: vi.fn().mockReturnValue(of({ id: 'new-movement', name: 'New Movement', defaultSets: 3, defaultReps: 10, videoUrl: null })),
     };
+    onboardingClient = {
+      getActiveQuestionnaire: vi.fn().mockReturnValue(of(questions)),
+      getMatchingRules: vi.fn().mockReturnValue(of([])),
+      createMatchingRule: vi.fn().mockReturnValue(of(rule)),
+      updateMatchingRule: vi.fn().mockReturnValue(of(rule)),
+      deactivateMatchingRule: vi.fn().mockReturnValue(of(void 0)),
+      getOnboardingReviews: vi.fn().mockReturnValue(of([])),
+      assignOnboardingReview: vi.fn().mockReturnValue(of({
+        submissionId: 'submission-1',
+        studentId: 'student-1',
+        planId: 'plan-1',
+        enrollment: {},
+      })),
+    };
 
     await TestBed.configureTestingModule({
       imports: [ContentComponent],
@@ -66,6 +117,7 @@ describe('ContentComponent', () => {
         { provide: Coach_DashboardClient, useValue: dashboardClient },
         { provide: WorkoutPlansClient, useValue: workoutPlansClient },
         { provide: MovementsClient, useValue: movementsClient },
+        { provide: OnboardingClient, useValue: onboardingClient },
         { provide: ErrorService, useValue: { extractMessage: vi.fn().mockReturnValue('Server error') } },
       ],
     }).compileComponents();
@@ -265,5 +317,92 @@ describe('ContentComponent', () => {
     fixture.componentInstance.publishPlan(plan);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('Publish failed');
+  });
+
+  it('loads questionnaire-backed matching rules only when the tab is selected', () => {
+    onboardingClient.getMatchingRules.mockReturnValue(of([rule]));
+    dashboardClient.getCoachWorkoutPlans.mockReturnValue(of([{ ...plan, isPublished: true }]));
+    createComponent();
+
+    expect(onboardingClient.getActiveQuestionnaire).not.toHaveBeenCalled();
+    fixture.componentInstance.selectTab('matching-rules');
+    fixture.detectChanges();
+
+    expect(onboardingClient.getActiveQuestionnaire).toHaveBeenCalledTimes(1);
+    expect(onboardingClient.getMatchingRules).toHaveBeenCalledTimes(1);
+    expect(fixture.nativeElement.textContent).toContain('Priority 10');
+    expect(fixture.nativeElement.textContent).toContain('Lower Body Foundation');
+  });
+
+  it('requires coherent target frequency and creates an AND-condition rule', () => {
+    dashboardClient.getCoachWorkoutPlans.mockReturnValue(of([{ ...plan, isPublished: true }]));
+    createComponent();
+    fixture.componentInstance.selectTab('matching-rules');
+    fixture.componentInstance.openRuleForm();
+    fixture.componentInstance.ruleForm.patchValue({ priority: 20 });
+    fixture.componentInstance.setRuleTarget({ target: { value: 'plan-1' } } as unknown as Event);
+    fixture.componentInstance.ruleForm.controls.targetWorkoutPlanId.setValue('plan-1');
+    fixture.componentInstance.setRuleCondition('goal', { target: { value: 'Strength' } } as unknown as Event);
+    fixture.componentInstance.setRuleCondition('training_frequency', { target: { value: '4' } } as unknown as Event);
+
+    expect(fixture.componentInstance.canSaveRule()).toBe(false);
+    expect(fixture.componentInstance.ruleFrequencyError()).toContain('requires 3 days');
+
+    fixture.componentInstance.setRuleCondition('training_frequency', { target: { value: '3' } } as unknown as Event);
+    fixture.componentInstance.saveRule();
+
+    expect(onboardingClient.createMatchingRule).toHaveBeenCalledWith({
+      priority: 20,
+      targetWorkoutPlanId: 'plan-1',
+      conditions: { goal: 'Strength', training_frequency: '3' },
+    });
+  });
+
+  it('lists pending no-match reviews and assigns a compatible published plan', () => {
+    const review = {
+      id: 'submission-1',
+      studentId: 'student-1',
+      studentName: 'Jamie Student',
+      studentEmail: 'jamie@example.com',
+      answers: { goal: 'Strength' },
+      selectedTrainingDays: [1, 3, 5],
+      submittedAt: '2026-12-12T18:00:00Z',
+    };
+    dashboardClient.getCoachWorkoutPlans.mockReturnValue(of([{ ...plan, isPublished: true }]));
+    onboardingClient.getOnboardingReviews.mockReturnValue(of([review]));
+    createComponent();
+    fixture.componentInstance.selectTab('matching-rules');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Jamie Student');
+    fixture.componentInstance.setReviewPlan('submission-1', {
+      target: { value: 'plan-1' },
+    } as unknown as Event);
+    fixture.componentInstance.assignReview(review);
+
+    expect(onboardingClient.assignOnboardingReview).toHaveBeenCalledWith('submission-1', {
+      targetWorkoutPlanId: 'plan-1',
+      startDate: expect.any(String),
+    });
+    expect(fixture.componentInstance.onboardingReviews()).toEqual([]);
+  });
+
+  it('updates and deactivates existing matching rules through the generated client', () => {
+    dashboardClient.getCoachWorkoutPlans.mockReturnValue(of([{ ...plan, isPublished: true }]));
+    onboardingClient.getMatchingRules.mockReturnValue(of([rule]));
+    createComponent();
+    fixture.componentInstance.selectTab('matching-rules');
+    fixture.componentInstance.openRuleForm(rule);
+    fixture.componentInstance.ruleForm.controls.priority.setValue(5);
+    fixture.componentInstance.saveRule();
+
+    expect(onboardingClient.updateMatchingRule).toHaveBeenCalledWith('rule-1', {
+      priority: 5,
+      targetWorkoutPlanId: 'plan-1',
+      conditions: rule.conditions,
+    });
+
+    fixture.componentInstance.deactivateRule(rule);
+    expect(onboardingClient.deactivateMatchingRule).toHaveBeenCalledWith('rule-1');
   });
 });

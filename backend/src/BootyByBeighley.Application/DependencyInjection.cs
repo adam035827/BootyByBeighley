@@ -2,6 +2,9 @@ using Microsoft.Extensions.DependencyInjection;
 using BootyByBeighley.Application.Common.Interfaces;
 using BootyByBeighley.Application.Features.Movements.Commands;
 using BootyByBeighley.Application.Features.Movements.Queries;
+using BootyByBeighley.Application.Features.Onboarding;
+using BootyByBeighley.Application.Features.Onboarding.Commands;
+using BootyByBeighley.Application.Features.Onboarding.Queries;
 using BootyByBeighley.Application.Features.PlanEnrollment.Commands;
 using BootyByBeighley.Application.Features.PlanEnrollment.Queries;
 using BootyByBeighley.Application.Features.Users.Commands;
@@ -45,6 +48,17 @@ public static class DependencyInjection
 
         // Movement Queries
         services.AddScoped<IQueryHandler<GetMovementsQuery, List<MovementItemDto>>, GetMovementsQueryHandler>();
+
+        // Onboarding Commands and Queries
+        services.AddScoped<ICommandHandler<CreateMatchingRuleCommand, MatchingRuleDto>, CreateMatchingRuleCommandHandler>();
+        services.AddScoped<ICommandHandler<UpdateMatchingRuleCommand, MatchingRuleDto>, UpdateMatchingRuleCommandHandler>();
+        services.AddScoped<ICommandHandler<DeactivateMatchingRuleCommand, bool>, DeactivateMatchingRuleCommandHandler>();
+        services.AddScoped<ICommandHandler<SubmitOnboardingCommand, OnboardingSubmissionDto>, SubmitOnboardingCommandHandler>();
+        services.AddScoped<ICommandHandler<AssignOnboardingReviewCommand, OnboardingReviewAssignmentDto>, AssignOnboardingReviewCommandHandler>();
+        services.AddScoped<IQueryHandler<GetActiveQuestionnaireQuery, List<QuestionnaireDto>>, GetActiveQuestionnaireQueryHandler>();
+        services.AddScoped<IQueryHandler<GetOnboardingStatusQuery, OnboardingStatusDto>, GetOnboardingStatusQueryHandler>();
+        services.AddScoped<IQueryHandler<GetMatchingRulesQuery, List<MatchingRuleDto>>, GetMatchingRulesQueryHandler>();
+        services.AddScoped<IQueryHandler<GetOnboardingReviewsQuery, List<OnboardingReviewDto>>, GetOnboardingReviewsQueryHandler>();
 
         // Plan Enrollment Commands
         services.AddScoped<ICommandHandler<EnrollStudentToPlanCommand, PlanEnrollmentDto>, EnrollStudentToPlanCommandHandler>();

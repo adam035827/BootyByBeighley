@@ -29,8 +29,10 @@ internal sealed class MatchingRuleConfiguration : IEntityTypeConfiguration<Match
             .HasForeignKey(mr => mr.TargetWorkoutPlanId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // Indexes
-        builder.HasIndex(mr => mr.Priority);
+        // Active priorities define deterministic first-match ordering.
+        builder.HasIndex(mr => mr.Priority)
+            .IsUnique()
+            .HasFilter("\"IsActive\" = TRUE");
         builder.HasIndex(mr => mr.IsActive);
     }
 }

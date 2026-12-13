@@ -8,6 +8,7 @@ describe('RegisterComponent', () => {
   let router: Router;
   const auth = {
     register: vi.fn(),
+    login: vi.fn(),
     messageFor: vi.fn(() => 'Unable to create account. Please try again.'),
   };
 
@@ -22,8 +23,9 @@ describe('RegisterComponent', () => {
     router = TestBed.inject(Router);
   });
 
-  it('registers a student and explicitly returns to login', async () => {
+  it('registers, signs in, and routes the new student into onboarding handoff', async () => {
     auth.register.mockResolvedValue(undefined);
+    auth.login.mockResolvedValue(undefined);
     const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
     fixture.componentInstance.email.set(' student@example.com ');
     fixture.componentInstance.password.set('secret');
@@ -38,7 +40,11 @@ describe('RegisterComponent', () => {
       firstName: 'Jamie',
       lastName: 'Student',
     });
-    expect(navigate).toHaveBeenCalledWith('/login');
+    expect(auth.login).toHaveBeenCalledWith({
+      email: 'student@example.com',
+      password: 'secret',
+    });
+    expect(navigate).toHaveBeenCalledWith('/student');
   });
 
   it('toggles password visibility without submitting registration', () => {

@@ -10,8 +10,10 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { catchError, forkJoin, of } from 'rxjs';
+import { forkJoin } from 'rxjs';
 import {
+  OnboardingClient,
+  OnboardingStatusDto,
   ScheduledWorkoutDto,
   StudentClient,
   StudentPlanDto,
@@ -31,12 +33,15 @@ export class StudentHomeComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly errorService = inject(ErrorService);
+  private readonly onboardingClient = inject(OnboardingClient);
   private readonly router = inject(Router);
   private readonly studentClient = inject(StudentClient);
+  private weekRequestVersion = 0;
 
   readonly user = this.auth.currentUser;
   readonly firstName = computed(() => this.user()?.name.trim().split(/\s+/)[0] ?? '');
   readonly plans = signal<StudentPlanDto[]>([]);
+  readonly onboardingStatus = signal<OnboardingStatusDto | null>(null);
   readonly schedule = signal<StudentScheduleDto | null>(null);
   readonly weekSchedule = signal<StudentWeekScheduleDto | null>(null);
   readonly weekStart = signal(this.mondayOf(new Date()));
@@ -91,22 +96,22 @@ export class StudentHomeComponent implements OnInit {
     this.isLoading.set(true);
     this.error.set(null);
 
-    forkJoin({
-      plans: this.studentClient.getMyPlans().pipe(catchError(() => of([]))),
-      schedule: this.studentClient.getMySchedule(this.localDate()),
-    })
+    this.onboardingClient.getOnboardingStatus()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ plans, schedule }) => {
-          this.plans.set(plans);
-          this.schedule.set(schedule);
-          this.isLoading.set(false);
-          this.loadWeek();
+        next: onboarding => {
+          this.onboardingStatus.set(onboarding);
+          if (onboarding.requiresOnboarding) {
+            this.isLoading.set(false);
+            void this.router.navigateByUrl('/student/onboarding');
+            return;
+          }
+          this.loadSchedule();
         },
         error: error => {
           this.isLoading.set(false);
           const detail = this.errorService.extractMessage(error as HttpErrorResponse);
-          this.error.set(`Unable to load your schedule. ${detail}`);
+          this.error.set(`Unable to check onboarding. ${detail}`);
         },
       });
   }
@@ -114,6 +119,7 @@ export class StudentHomeComponent implements OnInit {
   loadWeek(): void {
     this.isWeekLoading.set(true);
     this.weekError.set(null);
+    const requestVersion = ++this.weekRequestVersion;
     this.studentClient.getMyWeekSchedule(
       this.formatLocalDate(this.weekStart()),
       this.formatLocalDate(this.addDays(this.weekStart(), 6)),
@@ -121,10 +127,12 @@ export class StudentHomeComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: schedule => {
+          if (requestVersion !== this.weekRequestVersion) return;
           this.weekSchedule.set(schedule);
           this.isWeekLoading.set(false);
         },
         error: error => {
+          if (requestVersion !== this.weekRequestVersion) return;
           this.weekSchedule.set(null);
           this.isWeekLoading.set(false);
           const detail = this.errorService.extractMessage(error as HttpErrorResponse);
@@ -175,6 +183,10 @@ export class StudentHomeComponent implements OnInit {
 
   async showHistory(): Promise<void> {
     await this.router.navigateByUrl('/student/history');
+  }
+
+  async retakeQuestionnaire(): Promise<void> {
+    await this.router.navigateByUrl('/student/onboarding?retake=true');
   }
 
   workoutStatus(status: string | null): string {
@@ -280,6 +292,27 @@ export class StudentHomeComponent implements OnInit {
     } finally {
       this.isLoggingOut.set(false);
     }
+  }
+
+  private loadSchedule(): void {
+    forkJoin({
+      plans: this.studentClient.getMyPlans(),
+      schedule: this.studentClient.getMySchedule(this.localDate()),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ plans, schedule }) => {
+          this.plans.set(plans);
+          this.schedule.set(schedule);
+          this.isLoading.set(false);
+          this.loadWeek();
+        },
+        error: error => {
+          this.isLoading.set(false);
+          const detail = this.errorService.extractMessage(error as HttpErrorResponse);
+          this.error.set(`Unable to load your schedule. ${detail}`);
+        },
+      });
   }
 
   private localDate(): string {

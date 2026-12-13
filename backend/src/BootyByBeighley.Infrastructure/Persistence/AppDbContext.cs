@@ -21,6 +21,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Movement> Movements => Set<Movement>();
     public DbSet<Questionnaire> Questionnaires => Set<Questionnaire>();
     public DbSet<QuestionnaireResponse> QuestionnaireResponses => Set<QuestionnaireResponse>();
+    public DbSet<OnboardingSubmission> OnboardingSubmissions => Set<OnboardingSubmission>();
     public DbSet<MatchingRule> MatchingRules => Set<MatchingRule>();
     public DbSet<PlanEnrollment> PlanEnrollments => Set<PlanEnrollment>();
     public DbSet<WorkoutLogEntry> WorkoutLogEntries => Set<WorkoutLogEntry>();
@@ -42,6 +43,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         modelBuilder.ApplyConfiguration(new MovementConfiguration());
         modelBuilder.ApplyConfiguration(new QuestionnaireConfiguration());
         modelBuilder.ApplyConfiguration(new QuestionnaireResponseConfiguration());
+        modelBuilder.ApplyConfiguration(new OnboardingSubmissionConfiguration());
         modelBuilder.ApplyConfiguration(new MatchingRuleConfiguration());
         modelBuilder.ApplyConfiguration(new PlanEnrollmentConfiguration());
         modelBuilder.ApplyConfiguration(new WorkoutLogEntryConfiguration());

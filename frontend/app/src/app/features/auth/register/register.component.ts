@@ -49,13 +49,17 @@ export class RegisterComponent {
     this.error.set(null);
 
     try {
-      await this.auth.register({
+      const credentials = {
         email: this.email().trim(),
         password: this.password(),
+      };
+      await this.auth.register({
+        ...credentials,
         firstName: this.firstName().trim(),
         lastName: this.lastName().trim(),
       });
-      await this.router.navigateByUrl('/login');
+      await this.auth.login(credentials);
+      await this.router.navigateByUrl('/student');
     } catch (error) {
       this.error.set(this.auth.messageFor(error, 'Unable to create account. Please try again.'));
     } finally {

@@ -85,6 +85,27 @@
       </ol>
     }
 
+    @if (!isLoading() && !error() && onboardingStatus()?.requiresCoachReview) {
+      <section class="student-home__review" role="status">
+        <div>
+          <p class="student-home__eyebrow">Plan review</p>
+          <h2>Your answers are waiting for your coach.</h2>
+          <p>Your schedule will appear here after your coach chooses the right plan.</p>
+        </div>
+        <button type="button" class="student-home__secondary" (click)="retakeQuestionnaire()">
+          Update answers
+        </button>
+      </section>
+    }
+
+    @if (!isLoading() && !error() && onboardingStatus()?.hasSubmission && !onboardingStatus()?.requiresCoachReview) {
+      <div class="student-home__retake-row">
+        <button type="button" class="student-home__retake" (click)="retakeQuestionnaire()">
+          Retake questionnaire
+        </button>
+      </div>
+    }
+
     @if (!isLoading() && !error()) {
       <section class="student-home__calendar" aria-labelledby="calendar-heading">
         <div class="student-home__calendar-heading">

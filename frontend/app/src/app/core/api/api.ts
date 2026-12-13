@@ -2437,6 +2437,570 @@ export class ProgressClient {
     }
 }
 
+@Injectable({
+    providedIn: 'root'
+})
+export class OnboardingClient {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "http://localhost:5118/";
+    }
+
+    /**
+     * @return OK
+     */
+    getActiveQuestionnaire(): Observable<QuestionnaireDto[]> {
+        let url_ = this.baseUrl + "/api/v1/coach/questionnaire";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetActiveQuestionnaire(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetActiveQuestionnaire(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<QuestionnaireDto[]>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<QuestionnaireDto[]>;
+        }));
+    }
+
+    protected processGetActiveQuestionnaire(response: HttpResponseBase): Observable<QuestionnaireDto[]> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as QuestionnaireDto[];
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
+    getMatchingRules(): Observable<MatchingRuleDto[]> {
+        let url_ = this.baseUrl + "/api/v1/coach/matching-rules";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetMatchingRules(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetMatchingRules(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MatchingRuleDto[]>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MatchingRuleDto[]>;
+        }));
+    }
+
+    protected processGetMatchingRules(response: HttpResponseBase): Observable<MatchingRuleDto[]> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as MatchingRuleDto[];
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return Created
+     */
+    createMatchingRule(body: MatchingRuleRequest): Observable<MatchingRuleDto> {
+        let url_ = this.baseUrl + "/api/v1/coach/matching-rules";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processCreateMatchingRule(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processCreateMatchingRule(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MatchingRuleDto>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MatchingRuleDto>;
+        }));
+    }
+
+    protected processCreateMatchingRule(response: HttpResponseBase): Observable<MatchingRuleDto> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 201) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result201: any = null;
+            result201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as MatchingRuleDto;
+            return _observableOf(result201);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
+    updateMatchingRule(ruleId: string, body: MatchingRuleRequest): Observable<MatchingRuleDto> {
+        let url_ = this.baseUrl + "/api/v1/coach/matching-rules/{ruleId}";
+        if (ruleId === undefined || ruleId === null)
+            throw new Error("The parameter 'ruleId' must be defined.");
+        url_ = url_.replace("{ruleId}", encodeURIComponent("" + ruleId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processUpdateMatchingRule(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processUpdateMatchingRule(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MatchingRuleDto>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MatchingRuleDto>;
+        }));
+    }
+
+    protected processUpdateMatchingRule(response: HttpResponseBase): Observable<MatchingRuleDto> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as MatchingRuleDto;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return No Content
+     */
+    deactivateMatchingRule(ruleId: string): Observable<void> {
+        let url_ = this.baseUrl + "/api/v1/coach/matching-rules/{ruleId}/deactivate";
+        if (ruleId === undefined || ruleId === null)
+            throw new Error("The parameter 'ruleId' must be defined.");
+        url_ = url_.replace("{ruleId}", encodeURIComponent("" + ruleId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processDeactivateMatchingRule(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processDeactivateMatchingRule(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processDeactivateMatchingRule(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
+    getOnboardingReviews(): Observable<OnboardingReviewDto[]> {
+        let url_ = this.baseUrl + "/api/v1/coach/onboarding-reviews";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetOnboardingReviews(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetOnboardingReviews(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<OnboardingReviewDto[]>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<OnboardingReviewDto[]>;
+        }));
+    }
+
+    protected processGetOnboardingReviews(response: HttpResponseBase): Observable<OnboardingReviewDto[]> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as OnboardingReviewDto[];
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
+    assignOnboardingReview(submissionId: string, body: AssignOnboardingReviewRequest): Observable<OnboardingReviewAssignmentDto> {
+        let url_ = this.baseUrl + "/api/v1/coach/onboarding-reviews/{submissionId}/assign";
+        if (submissionId === undefined || submissionId === null)
+            throw new Error("The parameter 'submissionId' must be defined.");
+        url_ = url_.replace("{submissionId}", encodeURIComponent("" + submissionId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processAssignOnboardingReview(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processAssignOnboardingReview(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<OnboardingReviewAssignmentDto>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<OnboardingReviewAssignmentDto>;
+        }));
+    }
+
+    protected processAssignOnboardingReview(response: HttpResponseBase): Observable<OnboardingReviewAssignmentDto> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as OnboardingReviewAssignmentDto;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return OK
+     */
+    getOnboardingStatus(): Observable<OnboardingStatusDto> {
+        let url_ = this.baseUrl + "/api/v1/my/onboarding";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetOnboardingStatus(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetOnboardingStatus(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<OnboardingStatusDto>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<OnboardingStatusDto>;
+        }));
+    }
+
+    protected processGetOnboardingStatus(response: HttpResponseBase): Observable<OnboardingStatusDto> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as OnboardingStatusDto;
+            return _observableOf(result200);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * @return Created
+     */
+    submitOnboarding(body: SubmitOnboardingRequest): Observable<OnboardingSubmissionDto> {
+        let url_ = this.baseUrl + "/api/v1/my/onboarding";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processSubmitOnboarding(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processSubmitOnboarding(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<OnboardingSubmissionDto>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<OnboardingSubmissionDto>;
+        }));
+    }
+
+    protected processSubmitOnboarding(response: HttpResponseBase): Observable<OnboardingSubmissionDto> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 201) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result201: any = null;
+            result201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as OnboardingSubmissionDto;
+            return _observableOf(result201);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
 export interface ActivityItemDto {
     id: string;
     userId: string;
@@ -2470,6 +3034,13 @@ export interface AddWorkoutRequest {
 export interface AntiforgeryTokenDto {
     headerName: string;
     requestToken: string;
+
+    [key: string]: any;
+}
+
+export interface AssignOnboardingReviewRequest {
+    targetWorkoutPlanId: string;
+    startDate: string;
 
     [key: string]: any;
 }
@@ -2548,6 +3119,32 @@ export interface MarkWorkoutMissedRequest {
     [key: string]: any;
 }
 
+export interface MatchedPlanDto {
+    id: string;
+    name: string;
+    trainingFrequencyDaysPerWeek: number;
+
+    [key: string]: any;
+}
+
+export interface MatchingRuleDto {
+    id: string;
+    priority: number;
+    conditions: { [key: string]: string; };
+    targetWorkoutPlanId: string;
+    isActive: boolean;
+
+    [key: string]: any;
+}
+
+export interface MatchingRuleRequest {
+    priority: number;
+    conditions: { [key: string]: string; };
+    targetWorkoutPlanId: string;
+
+    [key: string]: any;
+}
+
 export interface MovementDto {
     id: string;
     name: string;
@@ -2575,6 +3172,65 @@ export interface MovementVideoUploadDto {
     movementId: string;
     videoUrl: string;
     caption: string;
+
+    [key: string]: any;
+}
+
+export interface OnboardingReviewAssignmentDto {
+    submissionId: string;
+    studentId: string;
+    planId: string;
+    enrollment: PlanEnrollmentDto;
+
+    [key: string]: any;
+}
+
+export interface OnboardingReviewDto {
+    id: string;
+    studentId: string;
+    studentName: string;
+    studentEmail: string;
+    answers: { [key: string]: string; };
+    selectedTrainingDays: number[];
+    submittedAt: string;
+
+    [key: string]: any;
+}
+
+export interface OnboardingStatusDto {
+    isComplete: boolean;
+    hasSubmission: boolean;
+    requiresOnboarding: boolean;
+    requiresCoachReview: boolean;
+    lastSubmittedAt: string | null;
+    latestSubmission: OnboardingSubmissionSummaryDto | null;
+    questions: QuestionnaireDto[];
+
+    [key: string]: any;
+}
+
+export interface OnboardingSubmissionDto {
+    submissionId: string;
+    operationId: string;
+    answeredAt: string;
+    responseIds: string[];
+    requiresCoachReview: boolean;
+    matchedPlan: MatchedPlanDto | null;
+    enrollment: PlanEnrollmentDto | null;
+
+    [key: string]: any;
+}
+
+export interface OnboardingSubmissionSummaryDto {
+    id: string;
+    operationId: string;
+    submittedAt: string;
+    status: string;
+    answers: { [key: string]: string; };
+    selectedTrainingDays: number[];
+    matchedRuleId: string | null;
+    matchedPlanId: string | null;
+    enrollmentId: string | null;
 
     [key: string]: any;
 }
@@ -2623,6 +3279,16 @@ export interface ProblemDetails {
     status?: number | null;
     detail?: string | null;
     instance?: string | null;
+
+    [key: string]: any;
+}
+
+export interface QuestionnaireDto {
+    id: string;
+    questionNumber: number;
+    key: string;
+    question: string;
+    options: string[];
 
     [key: string]: any;
 }
@@ -2768,6 +3434,14 @@ export interface StudentWorkoutSummaryDto {
     estimatedDurationMinutes: number;
     order: number;
     movementCount: number;
+
+    [key: string]: any;
+}
+
+export interface SubmitOnboardingRequest {
+    operationId: string;
+    answers: { [key: string]: string; };
+    selectedTrainingDays: number[];
 
     [key: string]: any;
 }

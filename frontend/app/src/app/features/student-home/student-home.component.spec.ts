@@ -4,6 +4,7 @@ import { provideRouter, Router } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 import {
   CurrentUserDto,
+  OnboardingClient,
   StudentClient,
   StudentPlanDto,
   StudentScheduleDto,
@@ -79,6 +80,7 @@ const weekSchedule: StudentWeekScheduleDto = {
 describe('StudentHomeComponent', () => {
   let fixture: ComponentFixture<StudentHomeComponent>;
   let router: Router;
+  let onboardingClient: { getOnboardingStatus: ReturnType<typeof vi.fn> };
   let studentClient: {
     getMyPlans: ReturnType<typeof vi.fn>;
     getMySchedule: ReturnType<typeof vi.fn>;
@@ -95,6 +97,17 @@ describe('StudentHomeComponent', () => {
     globalThis.sessionStorage.clear();
     auth.currentUser.set(student);
     auth.logout.mockResolvedValue(undefined);
+    onboardingClient = {
+      getOnboardingStatus: vi.fn().mockReturnValue(of({
+        isComplete: true,
+        hasSubmission: true,
+        requiresOnboarding: false,
+        requiresCoachReview: false,
+        lastSubmittedAt: '2026-12-12T00:00:00Z',
+        latestSubmission: null,
+        questions: [],
+      })),
+    };
     studentClient = {
       getMyPlans: vi.fn(),
       getMySchedule: vi.fn(),
@@ -115,6 +128,7 @@ describe('StudentHomeComponent', () => {
       providers: [
         provideRouter([]),
         { provide: AuthService, useValue: auth },
+        { provide: OnboardingClient, useValue: onboardingClient },
         { provide: StudentClient, useValue: studentClient },
         { provide: ErrorService, useValue: { extractMessage: vi.fn().mockReturnValue('Server error') } },
       ],
@@ -272,7 +286,29 @@ describe('StudentHomeComponent', () => {
     expect(fixture.componentInstance.editingEnrollmentId()).toBe('enrollment-2');
   });
 
-  it('shows an empty state without active schedule data', () => {
+  it('routes a student with no active plan and incomplete onboarding to the questionnaire', () => {
+    studentClient.getMyPlans.mockReturnValue(of([]));
+    studentClient.getMySchedule.mockReturnValue(
+      of({ localDate: '2026-12-12', hasWorkoutToday: false, workouts: [] }),
+    );
+    onboardingClient.getOnboardingStatus.mockReturnValue(of({
+      isComplete: false,
+      hasSubmission: false,
+      requiresOnboarding: true,
+      requiresCoachReview: false,
+      lastSubmittedAt: null,
+      latestSubmission: null,
+      questions: [],
+    }));
+    const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+
+    createComponent();
+
+    expect(navigate).toHaveBeenCalledWith('/student/onboarding');
+    expect(studentClient.getMyWeekSchedule).not.toHaveBeenCalled();
+  });
+
+  it('shows an empty state without active schedule data after onboarding is complete', () => {
     studentClient.getMyPlans.mockReturnValue(of([]));
     studentClient.getMySchedule.mockReturnValue(
       of({ localDate: '2026-12-12', hasWorkoutToday: false, workouts: [] }),

@@ -35,6 +35,11 @@ export const routes: Routes = [
           import('./features/student-home/student-home.component').then(m => m.StudentHomeComponent),
       },
       {
+        path: 'onboarding',
+        loadComponent: () =>
+          import('./features/onboarding/onboarding.component').then(m => m.OnboardingComponent),
+      },
+      {
         path: 'workouts/:planEnrollmentId/:workoutId',
         loadComponent: () =>
           import('./features/workout-execution/workout-execution.component').then(

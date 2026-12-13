@@ -1,6 +1,18 @@
 # Future Features for Agentic Engineering
 
-This document tracks course-ready work and remaining extensions of features already implemented. The weekly training calendar, coach enrollment lifecycle, and authenticated student-owned training-day editing are operational. Questionnaire automation and onboarding, auto-renewal, phase progression, richer presentation, and endpoint-level integration coverage remain pending.
+This document tracks course-ready work and remaining extensions of features already implemented. The weekly training calendar, coach enrollment lifecycle, authenticated student-owned training-day editing, persisted questionnaire submissions, idempotent onboarding, immutable retake reconciliation, basic priority matching-rule management, the no-match coach review queue, and manual plan assignment are operational. Auto-renewal, phase progression, richer rule authoring, richer presentation, and endpoint-level integration coverage remain pending.
+
+## Questionnaire and Matching Baseline
+
+- Five fixed onboarding questions are seeded from the application catalog and exposed to students with fixed answer options.
+- `/student/onboarding` is reachable after registration or from the incomplete-onboarding redirect; completed students can explicitly retake it from student home.
+- Each submission persists an onboarding aggregate, all five responses, selected training days, and a unique student/operation ID. Duplicate operation IDs are rejected so retries do not create or rewrite another submission.
+- Submission requires an exact count of distinct weekdays matching the selected training frequency. This invariant is also enforced when a coach assigns from review.
+- Active matching-rule priorities are unique at the application and database levels. Rules are evaluated in ascending priority; all conditions must match, and the first published plan with the same server-validated frequency wins. Rule frequency conditions that disagree with the target plan are rejected.
+- A valid match creates or history-safely reconciles the plan enrollment. A later retake preserves prior submission history: unchanged schedules stay in place, untouched future schedules may be revised, and started/logged assignments are atomically archived and replaced. The only allowed transition of an existing pending review is manual coach resolution.
+- A no-match persists the submission and responses in `CoachReview` without creating an enrollment. The coach review queue is operational; the coach manually selects a compatible published plan and start date.
+- Coach-protected APIs and the Content tab support basic matching-rule create, update, and deactivate operations. The existing workflow does not automate phase progression or replace manual coach assignment.
+- Pending scope is questionnaire-driven phase progression, auto-renewal, richer compound rule editing, and endpoint-level authorization/CSRF/ownership integration coverage.
 
 ## 1. Student Workout Logging — Operational Calendar, Execution, and History
 
@@ -22,7 +34,7 @@ Authenticated students can consume coach-assigned active published plans, open a
 
 ### Remaining Scope
 
-- Add questionnaire automation and registration-to-questionnaire onboarding while preserving existing enrollments.
+- Add endpoint integration coverage for persisted onboarding submissions, duplicate operation handling, review/manual assignment, and matched-enrollment reconciliation.
 - Add a rich captioned video player and native background-audio/session behavior.
 - Add a PR history/celebration UI (dated student workout history is already operational).
 - Add coach activity event types/presentation for missed workouts and feedback; the current feed only projects completed workouts.
@@ -40,13 +52,13 @@ Authenticated students can consume coach-assigned active published plans, open a
 
 ### Remaining Acceptance Criteria
 
-- Endpoint integration tests prove cross-student training-day and schedule access is rejected, exact-frequency ownership rules hold, and feedback/completion activity reaches the expected coach workflow.
-- Questionnaire automation, onboarding, auto-renewal, and phase progression preserve existing enrollment and workout history.
+- Endpoint integration tests prove cross-student training-day and schedule access is rejected, exact-frequency ownership rules hold, onboarding cannot access another student, and feedback/completion activity reaches the expected coach workflow.
+- Auto-renewal and phase progression preserve existing enrollment, workout, and onboarding submission history. They are future work and do not replace operational manual coach assignment.
 - Rich media playback keeps captions, transcripts, and background-audio behavior usable on mobile.
 
 ### Course Value
 
-The remaining work extends endpoint-security integration, onboarding and progression automation, rich media, and progress UI around an operational calendar and workout vertical slice.
+The remaining work extends endpoint-security integration, progression automation, rich media, and progress UI around operational onboarding, enrollment, calendar, and workout vertical slices.
 
 ## 2. Coach Workout Plan Assignment — Operational Lifecycle
 
@@ -64,8 +76,9 @@ Coaches can assign and manage published workout plans for students from the stud
 
 ### Remaining Scope
 
-- Add questionnaire capture, registration-to-questionnaire onboarding, and coach-configured matching rules so future assignments can be automated instead of only manual.
-- Add auto-renewal and phase progression while preserving enrollment and workout history.
+- Add endpoint integration coverage for onboarding submission idempotency, unique-priority matching, coach rule CRUD, no-match review, manual assignment, and history-safe matched enrollment.
+- Add a richer compound matching-rule editor; basic rule management and the no-match review queue are already operational.
+- Add auto-renewal and phase progression while preserving enrollment, workout, and immutable submission history.
 - Define and test the product rule for changing/deleting a published plan that has active enrollments.
 - Add endpoint-level authorization, CSRF, ownership, concurrency, and history-preservation integration tests.
 
@@ -82,7 +95,7 @@ Coaches can assign and manage published workout plans for students from the stud
 
 ### Course Value
 
-The operational slice exercises domain invariants, lifecycle state transitions, active/history modeling, student ownership, persistence constraints, role-based authorization, generated API integration, mobile interaction, and automated component/application/E2E testing. Remaining enrollment work extends questionnaire automation and onboarding, auto-renewal, phase progression, and endpoint integration coverage rather than rebuilding assignment or self-service day editing.
+- The operational slice exercises domain invariants, lifecycle state transitions, active/history modeling, student ownership, persistence constraints, role-based authorization, generated API integration, persisted onboarding, manual review assignment, mobile interaction, and automated component/application/E2E testing. Remaining enrollment work extends auto-renewal, phase progression, richer matching administration, and endpoint integration coverage rather than rebuilding assignment, review, onboarding, or self-service day editing.
 
 ## 3. Personal Record Progress and Student/Coach UI
 
@@ -113,13 +126,13 @@ This feature introduces nontrivial and highly testable business logic rather tha
 
 ## Recommended Implementation Order
 
-1. Endpoint integration coverage for Student/Coach authorization, ownership, CSRF, lifecycle actions, swaps, training-day updates, idempotency, and history preservation
-2. Questionnaire capture, matching-rule assignment, and registration-to-questionnaire onboarding
-3. Auto-renewal and questionnaire-driven phase progression
+1. Endpoint integration coverage for Student/Coach authorization, ownership, CSRF, lifecycle actions, swaps, training-day updates, onboarding submission idempotency, matching-rule CRUD, no-match review/manual assignment, and history preservation
+2. Auto-renewal and questionnaire-driven phase progression
+3. Richer compound matching-rule authoring
 4. Rich captioned media and native/background-audio behavior
 5. Personal Record progress and celebration UI
 
-Coach plan assignment, authenticated student-owned training-day editing, the Monday-based weekly calendar, active-only schedules, enrollment pause/resume/complete/archive, plan swap, workout history preservation, and completion-time PR detection are operational. Students still cannot assign plans or swap plans. Subsequent work should extend those foundations rather than duplicate them.
+Coach plan assignment, authenticated student-owned training-day editing, persisted five-question onboarding and retake, operation-ID idempotency, exact distinct-day selection, unique-priority first-match evaluation, server-side plan-frequency consistency, basic matching-rule CRUD, matched-plan enrollment reconciliation, persisted no-match coach review with manual plan assignment, the Monday-based weekly calendar, active-only schedules, enrollment pause/resume/complete/archive, plan swap, prior-submission and workout-history preservation, and completion-time PR detection are operational. Students still cannot assign plans or swap plans. Phase selection is not automated; subsequent work should extend these foundations rather than duplicate them.
 
 Each feature can be divided among the project's orchestrator, backend implementer, frontend implementer, test writer, architecture reviewer, code reviewer, and documentation agent. This makes the work suitable for demonstrating planning, delegation, implementation, validation, review, and iteration in an agentic engineering workflow.
 

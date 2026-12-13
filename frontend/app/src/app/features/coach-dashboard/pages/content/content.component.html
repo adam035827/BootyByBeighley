@@ -25,6 +25,15 @@
     >
       Movements <span class="content__count">{{ movements().length }}</span>
     </button>
+    <button
+      class="content__tab"
+      [class.content__tab--active]="activeTab() === 'matching-rules'"
+      type="button"
+      [attr.aria-pressed]="activeTab() === 'matching-rules'"
+      (click)="selectTab('matching-rules')"
+    >
+      Matching <span class="content__count">{{ matchingRules().length }}</span>
+    </button>
   </nav>
 
   @if (successMessage()) {
@@ -158,7 +167,7 @@
         </div>
       }
     </section>
-  } @else {
+  } @else if (activeTab() === 'movements') {
     <section class="content__panel" aria-label="Movements">
       <div class="content__toolbar">
         <div>
@@ -259,6 +268,165 @@
                 <div><dt>Prescription</dt><dd>{{ movement.defaultSets }} x {{ movement.defaultReps }}</dd></div>
                 <div><dt>Rest</dt><dd>{{ movement.defaultRestSeconds }} sec</dd></div>
               </dl>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  } @else {
+    <section class="content__panel" aria-label="Matching rules">
+      <div class="content__toolbar">
+        <div>
+          <h2 class="content__section-title">Matching rules</h2>
+          <p class="content__section-copy">The first active rule by priority assigns the plan.</p>
+        </div>
+        <button
+          class="button button--primary"
+          type="button"
+          (click)="openRuleForm()"
+          [disabled]="publishedPlans().length === 0"
+        >
+          New rule
+        </button>
+      </div>
+
+      @if (!isRulesLoading() && onboardingReviews().length > 0) {
+        <section class="review-queue" aria-labelledby="review-heading">
+          <div class="review-queue__heading">
+            <div>
+              <p class="content__eyebrow">Coach review</p>
+              <h3 id="review-heading">Students waiting for a plan</h3>
+            </div>
+            <span>{{ onboardingReviews().length }}</span>
+          </div>
+          @for (review of onboardingReviews(); track review.id) {
+            <article class="review-item">
+              <div>
+                <h4>{{ review.studentName }}</h4>
+                <p>{{ review.studentEmail }}</p>
+                <p>{{ reviewSummary(review) }}</p>
+                <p>{{ review.selectedTrainingDays.length }} selected training days</p>
+              </div>
+              <label class="field">
+                <span class="field__label">Assign a published plan</span>
+                <select
+                  class="field__control"
+                  [value]="reviewPlanId(review)"
+                  [disabled]="assigningReviewId() !== null"
+                  (change)="setReviewPlan(review.id, $event)"
+                >
+                  <option value="">Select a compatible plan</option>
+                  @for (plan of eligibleReviewPlans(review); track plan.id) {
+                    <option [value]="plan.id">{{ plan.name }} ({{ plan.trainingFrequencyDaysPerWeek }} days)</option>
+                  }
+                </select>
+              </label>
+              <button
+                class="button button--primary"
+                type="button"
+                [disabled]="!reviewPlanId(review) || assigningReviewId() !== null"
+                (click)="assignReview(review)"
+              >
+                {{ assigningReviewId() === review.id ? 'Assigning...' : 'Assign plan' }}
+              </button>
+            </article>
+          }
+        </section>
+      }
+
+      @if (isRuleFormOpen()) {
+        <form class="content-form rule-form" [formGroup]="ruleForm" (ngSubmit)="saveRule()">
+          <div class="content-form__heading">
+            <h3>{{ editingRuleId() ? 'Edit matching rule' : 'New matching rule' }}</h3>
+            <p>Any means that question is not included in this AND rule.</p>
+          </div>
+
+          <div class="content-form__grid">
+            <label class="field">
+              <span class="field__label">Priority</span>
+              <input class="field__control" type="number" inputmode="numeric" formControlName="priority" min="0" />
+              @if (ruleForm.controls.priority.touched && ruleForm.controls.priority.invalid) {
+                <span class="field__error">Use zero or a positive number.</span>
+              }
+            </label>
+            <label class="field">
+              <span class="field__label">Target published plan</span>
+              <select class="field__control" formControlName="targetWorkoutPlanId" (change)="setRuleTarget($event)">
+                <option value="">Select a plan</option>
+                @for (plan of publishedPlans(); track plan.id) {
+                  <option [value]="plan.id">{{ plan.name }} ({{ plan.trainingFrequencyDaysPerWeek }} days)</option>
+                }
+              </select>
+            </label>
+          </div>
+
+          <fieldset class="rule-form__conditions">
+            <legend>Conditions included in this rule</legend>
+            @for (question of questionnaire(); track question.id) {
+              <label class="field">
+                <span class="field__label">{{ question.questionNumber }}. {{ question.question }}</span>
+                <select class="field__control" [value]="ruleConditions()[question.key] || ''" (change)="setRuleCondition(question.key, $event)">
+                  <option value="">Any</option>
+                  @for (option of question.options; track option) {
+                    <option [value]="option">{{ option }}</option>
+                  }
+                </select>
+              </label>
+            }
+          </fieldset>
+
+          @if (ruleFrequencyError(); as frequencyError) {
+            <p class="content__notice content__notice--error" role="alert">{{ frequencyError }}</p>
+          } @else if (conditionCount() === 0) {
+            <p class="rule-form__hint">Select at least one condition.</p>
+          }
+
+          <div class="content-form__actions">
+            <button class="button button--secondary" type="button" (click)="cancelRuleForm()" [disabled]="isSubmittingRule()">Cancel</button>
+            <button class="button button--primary" type="submit" [disabled]="!canSaveRule()">
+              {{ isSubmittingRule() ? 'Saving...' : editingRuleId() ? 'Save rule' : 'Create rule' }}
+            </button>
+          </div>
+        </form>
+      }
+
+      @if (isRulesLoading()) {
+        <div class="content__state" role="status">Loading matching rules...</div>
+      } @else if (rulesError()) {
+        <div class="content__state content__state--error" role="alert">
+          <span>{{ rulesError() }}</span>
+          <button class="button button--secondary" type="button" (click)="retryMatchingRules()">Try again</button>
+        </div>
+      } @else if (matchingRules().length === 0) {
+        <div class="content__state">
+          <strong>No matching rules yet.</strong>
+          <span>Create a rule so matching can assign a published plan.</span>
+        </div>
+      } @else {
+        <div class="content-list">
+          @for (rule of matchingRules(); track rule.id) {
+            <article class="content-item rule-item">
+              <div class="content-item__heading">
+                <div>
+                  <span class="rule-item__priority">Priority {{ rule.priority }}</span>
+                  <h3 class="content-item__title">{{ planName(rule.targetWorkoutPlanId) }}</h3>
+                  <span class="badge" [class.badge--published]="rule.isActive">{{ rule.isActive ? 'Active' : 'Inactive' }}</span>
+                </div>
+              </div>
+              <p class="content-item__description">{{ conditionSummary(rule) || 'No displayed conditions.' }}</p>
+              <div class="rule-item__actions">
+                <button class="button button--compact" type="button" (click)="openRuleForm(rule)">Edit</button>
+                @if (rule.isActive) {
+                  <button
+                    class="button button--compact rule-item__deactivate"
+                    type="button"
+                    (click)="deactivateRule(rule)"
+                    [disabled]="deactivatingRuleId() !== null"
+                  >
+                    {{ deactivatingRuleId() === rule.id ? 'Deactivating...' : 'Deactivate' }}
+                  </button>
+                }
+              </div>
             </article>
           }
         </div>

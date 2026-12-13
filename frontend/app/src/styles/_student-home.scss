@@ -34,6 +34,8 @@ app-student-home {
   &__list-heading { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: var(--space-3); border-bottom: 2px solid var(--color-text-primary);
     h2 { margin: 0; font-size: var(--font-size-xl); }
   }
+  &__plan-heading-actions { display: flex; align-items: center; gap: var(--space-3); }
+  &__retake { min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--color-primary); font: inherit; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); text-align: right; }
   &__workouts { margin: 0; padding: 0; list-style: none; }
   &__workout { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-4); align-items: center; padding: var(--space-5) 0; border-bottom: 1px solid rgb(88 96 120 / 0.28); }
   &__workout-copy { min-width: 0;
@@ -46,6 +48,12 @@ app-student-home {
   }
   &__start, &__primary, &__secondary { min-height: 2.75rem; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-md); background: var(--color-primary); color: var(--color-text-inverse); font-weight: var(--font-weight-bold); }
   &__secondary { border: 1px solid var(--color-border); background: var(--color-text-inverse); color: var(--color-primary-dark); }
+  &__review { display: grid; gap: var(--space-4); margin: 0 0 var(--space-6); padding: var(--space-5); border-left: 4px solid var(--color-secondary-dark); background: var(--color-secondary-light);
+    h2, p { margin: 0; }
+    p:last-child { margin-top: var(--space-2); color: var(--color-text-secondary); }
+  }
+  &__retake-row { display: flex; justify-content: flex-end; margin-bottom: var(--space-4); }
+  &__retake { min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--color-primary); font: inherit; font-weight: var(--font-weight-semibold); }
   &__calendar { margin-top: var(--space-8); padding-top: var(--space-6); border-top: 1px solid var(--color-border); }
   &__calendar-heading { display: grid; gap: var(--space-3); align-items: end; margin-bottom: var(--space-4); h2 { margin: 0; font-size: var(--font-size-lg); } }
   &__calendar-controls { display: grid; grid-template-columns: 2.75rem minmax(5rem, auto) 2.75rem; justify-content: end; gap: var(--space-2); }
@@ -53,8 +61,8 @@ app-student-home {
   &__calendar-state { margin: 0; padding: var(--space-5) var(--space-3); color: var(--color-text-secondary); text-align: center;
     &--error { border-left: 3px solid var(--color-error); background: rgb(179 38 62 / 0.08); color: var(--color-error); p { margin: 0 0 var(--space-3); } }
   }
-  &__week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.25rem; }
-  &__day { min-width: 0; padding: var(--space-1); border-top: 3px solid var(--color-border); background: rgb(203 218 240 / 0.18); &--today { border-top-color: var(--color-primary); background: rgb(37 65 163 / 0.08); } }
+  &__week { display: grid; grid-template-columns: repeat(7, minmax(5.5rem, 1fr)); gap: 0.25rem; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: var(--space-2); }
+  &__day { min-width: 5.5rem; padding: var(--space-2); border-top: 3px solid var(--color-border); background: rgb(203 218 240 / 0.18); scroll-snap-align: start; &--today { border-top-color: var(--color-primary); background: rgb(37 65 163 / 0.08); } }
   &__day-heading { display: grid; justify-items: center; min-height: 2.75rem; padding-bottom: var(--space-2); font-size: 0.625rem; text-transform: uppercase; strong { font-size: var(--font-size-sm); } }
   &__rest-day { margin: 0; padding: var(--space-2) 0; color: var(--color-text-secondary); font-size: 0.625rem; text-align: center; }
   &__day-workouts { display: grid; gap: var(--space-1); }

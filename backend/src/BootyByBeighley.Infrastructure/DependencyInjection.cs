@@ -35,6 +35,9 @@ public static class DependencyInjection
         services.AddScoped<IPlanEnrollmentRepository, PlanEnrollmentRepository>();
         services.AddScoped<IWorkoutLogRepository, WorkoutLogRepository>();
         services.AddScoped<IPersonalRecordRepository, PersonalRecordRepository>();
+        services.AddScoped<IQuestionnaireRepository, QuestionnaireRepository>();
+        services.AddScoped<IMatchingRuleRepository, MatchingRuleRepository>();
+        services.AddScoped<IOnboardingRepository, OnboardingRepository>();
         services.AddSingleton<IUserPasswordService, UserPasswordService>();
 
         // Azure Blob Storage

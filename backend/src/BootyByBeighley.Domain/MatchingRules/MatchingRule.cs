@@ -55,6 +55,22 @@ public class MatchingRule : Entity
         };
     }
 
+    public void Revise(int priority, string ruleDefinition, Guid targetWorkoutPlanId)
+    {
+        if (priority < 0)
+            throw new ArgumentException("Priority must be non-negative", nameof(priority));
+        if (string.IsNullOrWhiteSpace(ruleDefinition))
+            throw new ArgumentException("RuleDefinition is required", nameof(ruleDefinition));
+        if (targetWorkoutPlanId == Guid.Empty)
+            throw new ArgumentException("TargetWorkoutPlanId is required", nameof(targetWorkoutPlanId));
+
+        Priority = priority;
+        RuleDefinition = ruleDefinition;
+        TargetWorkoutPlanId = targetWorkoutPlanId;
+        IsActive = true;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
     public void Deactivate()
     {
         IsActive = false;

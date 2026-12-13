@@ -83,11 +83,11 @@ For the full product definition and all planned features see `docs/APP.md`.
 ---
 
 ### Coach-Managed Plan Enrollment
-- **Status**: ✅ Operational coach assignment/lifecycle controls plus authenticated student training-day editing
+- **Status**: ✅ Operational coach assignment/lifecycle controls plus authenticated student training-day editing and matched-plan onboarding enrollment
 - **Layer**: backend (Domain + Application + Infrastructure + API) + frontend (coach student roster and student home)
 - **Pattern**: Domain-driven design, CQRS command/query handlers, generated NSwag client, Signal-driven Angular UI
-- **Operational**: Coaches assign a published plan with a valid effective start date and exactly the plan's required number of distinct training days. Students may have multiple active plans. Authenticated students may edit only an active enrollment they own; they cannot assign plans or swap plans. Day selections must be distinct and exactly match plan frequency. An untouched future-start enrollment revises in place. A past-started or logged enrollment archives and is replaced by a new same-day-effective enrollment starting today, retaining prior schedule history. Coaches can pause/resume unexpired enrollments, complete/archive active or paused enrollments, and swap plans. A successful student edit immediately refreshes My Plans, Today, and the weekly schedule.
-- **Remaining gaps**: Questionnaire automation and onboarding, auto-renewal, phase progression, and endpoint-level authorization/integration coverage.
+- **Operational**: Coaches assign a published plan with a valid effective start date and exactly the plan's required number of distinct training days. Students may have multiple active plans. Authenticated students may edit only an active enrollment they own; they cannot assign plans or swap plans. Day selections must be distinct and exactly match plan frequency. An untouched future-start enrollment revises in place. A past-started or logged enrollment archives and is replaced by a new same-day-effective enrollment starting today, retaining prior schedule history. Onboarding can create or revise the first valid matched-plan enrollment with the same exact-day rules. Coaches can pause/resume unexpired enrollments, complete/archive active or paused enrollments, and swap plans. A successful student edit immediately refreshes My Plans, Today, and the weekly schedule.
+- **Remaining gaps**: Auto-renewal, phase progression, and endpoint-level authorization/integration coverage.
 - **Key files**:
   - `backend/src/BootyByBeighley.Domain/PlanEnrollments/PlanEnrollment.cs`
   - `backend/src/BootyByBeighley.Application/Features/PlanEnrollment/`
@@ -97,13 +97,21 @@ For the full product definition and all planned features see `docs/APP.md`.
 ---
 
 ### Questionnaire & Matching System
-- **Status**: 📦 Domain/infrastructure ready; capture, matching, and UI pending
+- **Status**: ✅ Persisted onboarding, matching, coach review, and manual assignment operational; 🟡 progression, richer editor, and endpoint integration pending
 - **Layer**: backend (Domain + Application + Infrastructure + API) + frontend
-- **Pattern**: Domain-driven design with planned rule evaluation and CQRS workflows
-- **Description**: Questionnaire definitions, responses, matching-rule entities, and EF configurations exist. No active questionnaire capture, rule execution, plan assignment integration, onboarding UI, or coach matching-rule editor is implemented; current plan assignment is coach-managed.
+- **Pattern**: CQRS workflows, persisted submission aggregate, transactional enrollment reconciliation, fixed seed catalog, generated NSwag client, Signal-driven Angular UI
+- **Description**: Development seeding creates five fixed questions with fixed options. New students enter `/student/onboarding`; completed students can explicitly retake it. Every operation is persisted as an `OnboardingSubmission` linked to its five responses and selected training days. A unique student/operation ID rejects duplicate submission operations. Submission requires distinct weekdays whose count exactly matches the selected frequency. Active coach rules use database- and application-enforced unique priorities; the first full match to a published, frequency-compatible plan wins.
+- **Retake behavior**: Retakes preserve prior submissions as immutable history and reconcile only enrollment state. An unchanged assignment stays in place, an untouched future assignment can be revised, and a started/logged assignment is atomically archived and replaced; changing plans archives only the prior onboarding-owned active enrollment. A pending review record changes only when the coach resolves it manually.
+- **Coach controls**: The coach Content page lists, creates, updates, and deactivates basic rules. Persisted no-match submissions appear in the operational review queue, where the coach manually chooses a frequency-compatible published plan and start date.
+- **Validation**: Server-side rules require unique active priorities, valid fixed-question conditions, published targets, exact distinct-day counts, and frequency consistency between a rule, its target plan, the submission, and manual review assignment.
+- **Remaining gaps**: Automatic phase progression, plan completion and auto-renewal, richer compound matching-rule authoring, and endpoint-level authorization/integration coverage.
 - **Key files**:
-  - `backend/src/BootyByBeighley.Domain/Questionnaires/`
-  - `backend/src/BootyByBeighley.Domain/MatchingRules/`
+  - `backend/src/BootyByBeighley.Domain/Questionnaires/OnboardingQuestionCatalog.cs`
+  - `backend/src/BootyByBeighley.Application/Features/Onboarding/`
+  - `backend/src/BootyByBeighley.Api/Features/OnboardingEndpoints.cs`
+  - `backend/src/BootyByBeighley.Infrastructure/Repositories/OnboardingRepository.cs`
+  - `frontend/app/src/app/features/onboarding/`
+  - `frontend/app/src/app/features/coach-dashboard/pages/content/`
 
 ---
 
@@ -165,7 +173,7 @@ For the full product definition and all planned features see `docs/APP.md`.
 - **Pattern**: ASP.NET Core cookie authentication backed by PostgreSQL user roles
 - **Description**: Email/password login hashes passwords with ASP.NET Core `PasswordHasher`, issues an `HttpOnly`, `Secure`, `SameSite=Strict` cookie, derives role claims from the database, revalidates the session identity on authenticated requests, enforces named Coach/Student policies, requires antiforgery tokens for mutations, and rate-limits login/registration. Angular uses generated `AuthClient`, role guards, and same-origin credentials without browser token storage.
 - **Implemented**: login, logout, current-user lookup, CSRF token endpoint, student registration backend, role-aware Angular routing, coach/student policies, and coach logout
-- **Pending**: registration-to-onboarding handoff, password change/reset, passkeys/WebAuthn, account lockout policy, and production session/secret deployment configuration
+- **Pending**: password change/reset, passkeys/WebAuthn, account lockout policy, and production session/secret deployment configuration
 - **Key files**:
   - `backend/src/BootyByBeighley.Api/Program.cs`
   - `backend/src/BootyByBeighley.Api/Features/AuthEndpoints.cs`
@@ -276,7 +284,7 @@ For the full product definition and all planned features see `docs/APP.md`.
 - **Status**: 🟡 Core flow complete; account lifecycle pending
 - **Layer**: backend — API / frontend — core
 - **Implemented**: email/password login, student registration API, logout, current-user lookup, secure cookies, CSRF, rate limiting, database role revalidation, named role policies, Angular guards, coach/student routing, and 401/403 session recovery
-- **Pending**: registration-to-onboarding handoff, password reset/change, passkeys/WebAuthn, lockout and password-breach checks, and production secret/cookie deployment validation
+- **Pending**: password reset/change, passkeys/WebAuthn, lockout and password-breach checks, and production secret/cookie deployment validation
 - **Key files**: `backend/src/BootyByBeighley.Api/Features/AuthEndpoints.cs`, `frontend/app/src/app/core/services/auth.service.ts`, `frontend/app/src/app/core/guards/auth.guards.ts`
 - **See**: `docs/INSTRUCTIONS.md` for `Seed:CoachPassword` and database user-secret setup
 
@@ -285,9 +293,9 @@ For the full product definition and all planned features see `docs/APP.md`.
 ## 📋 Planned Features (from APP.md)
 
 ### Self-Registration UI & Onboarding
-- **Status**: 🟡 Basic registration complete; onboarding pending
+- **Status**: ✅ Registration-to-onboarding handoff and retake operational
 - **Layer**: backend + frontend
-- **Description**: The registration screen submits through the generated client to the backend, which securely hashes credentials and always creates a Student. No role selector is exposed. The remaining work is the questionnaire/onboarding handoff.
+- **Description**: The registration screen submits through the generated client to the backend, which securely hashes credentials and always creates a Student. No role selector is exposed. New students route into `/student/onboarding`, and students with completed onboarding can explicitly retake it from student home.
 
 ---
 
@@ -302,7 +310,8 @@ For the full product definition and all planned features see `docs/APP.md`.
 - **Remaining**:
   - Editing and deleting existing plans, workouts, and movements
   - Video/caption attachment UI
-  - Matching-rule editor
+  - Richer compound/grouped matching-rule editor
+  - Endpoint-level onboarding/coach-review/matching-rule integration coverage
   - Drag-and-drop ordering
 
 ---
@@ -440,8 +449,7 @@ For the full product definition and all planned features see `docs/APP.md`.
 ## 🚧 In Progress / Blockers
 
 ### ⚠️ Authentication Lifecycle
-The core authentication and role-routing flow is implemented, but these account-lifecycle items remain before production release:
-- Registration-to-questionnaire onboarding handoff
+The core authentication, role-routing, and registration-to-questionnaire handoff are implemented, but these account-lifecycle items remain before production release:
 - Password reset/change and account recovery
 - Passkeys/WebAuthn
 - Lockout, breached-password checks, and final rate-limit proxy configuration
@@ -469,15 +477,15 @@ This audit reflects the source currently present in `backend/src/` and `frontend
 | Coach dashboard navigation | ✅ | `/coach/students`, `/coach/content`, and `/coach/activity` are lazily routed through a shared coach shell |
 | Coach student roster | ✅/🟡 | Roster UI supports published-plan assignment, start/training-day updates, pause/resume/complete/archive, and plan swap; feedback/PR attention flags remain missing |
 | Coach activity feed | ✅ | Routed UI provides 7/30-day filtering, refresh, states, generated-client usage, and a Coach-authorized backend query |
-| Coach content management | 🟡 | Plans and Movements support listing and creation; a plan editor supports ordered workouts, movement prescriptions, reordering, and complete-draft publishing; editing/deleting, video attachment, and matching rules remain pending |
+| Coach content management | 🟡 | Plans and Movements support listing and creation; a plan editor supports ordered workouts, movement prescriptions, reordering, and complete-draft publishing; basic matching-rule CRUD and the persisted no-match review queue with manual assignment are active; editing/deleting, video attachment, richer rule authoring, and endpoint integration remain pending |
 | Workout-plan APIs | ✅ | Create, nested read, publish, coach-list, add-workout, add-movement, and reorder endpoints are active behind the Coach policy and use generated frontend clients |
 | Movement APIs and video storage | 🟡 | Movement creation/listing, video upload to Blob Storage, caption storage, and signed-video-URL behavior exist; no active UI and storage requires valid Azure configuration |
-| Plan enrollment APIs | ✅ | Coach-protected assignment/lifecycle/swap and student-owned active-enrollment day editing are operational, including exact distinct-day frequency, same-day history-safe versioning, active-only scheduling, and immediate Today/week refresh; questionnaire automation and onboarding remain pending |
-| Student plans and workout execution | ✅/🟡 | `/student` computes Today/next and Monday-based weekly occurrences across active plans, supports student-owned training-day editing with immediate refresh, exposes statuses/navigation, Resume, and history, and routes into nested execution; rich playback and PR/progress presentation remain partial |
+| Plan enrollment APIs | ✅ | Coach-protected manual assignment/lifecycle/swap, student-owned active-enrollment day editing, and onboarding enrollment reconciliation are operational with exact distinct-day frequency and active-only scheduling; endpoint integration remains pending |
+| Student plans and workout execution | ✅/🟡 | `/student` computes Today/next and Monday-based weekly occurrences across active plans, supports student-owned training-day editing with immediate refresh, exposes onboarding/retake status, statuses/navigation, Resume, and history, and routes into nested execution; rich playback and PR/progress presentation remain partial |
 | Workout logging and PR detection | ✅ | Student endpoints log complete/missed outcomes, preserve set performance and private notes, use operation-ID idempotency for completion, and update PRs transactionally by canonical movement |
 | Workout feedback | 🟡 | Student endpoint persists optional 1–5 rating/comment after a completed save, with retry from the completion UI; coach attention/activity event integration remains incomplete |
-| Questionnaires and matching | 📦 | Domain entities and EF configurations exist; no commands, queries, endpoints, or UI implement questionnaire capture or rule execution |
-| Authentication and authorization | 🟡 | Self-hosted registration/login/logout/current-user flow, CSRF, throttling, database role revalidation, named policies, Angular guards, and 401/403 rerouting are active; onboarding and account recovery remain pending |
+| Questionnaires and matching | ✅/🟡 | Persisted idempotent submissions, five fixed questions, onboarding/retake routes, immutable prior submissions, exact-day validation, unique-priority first-match evaluation, server-side plan-frequency consistency, coach rule CRUD, history-safe reconciliation, and no-match review queue/manual assignment are operational; phase progression, richer rule editing, and endpoint integration remain pending |
+| Authentication and authorization | 🟡 | Self-hosted registration/login/logout/current-user flow, CSRF, throttling, database role revalidation, named policies, Angular guards, registration-to-onboarding handoff, and 401/403 rerouting are active; account recovery remains pending |
 | Frontend API integration | 🟡 | OpenAPI and NSwag generation are configured; auth, roster, activity, coach authoring, and the student plan/execution flows use generated clients, while adoption should continue for future features |
 | Automated coverage | 🟡 | Frontend auth/guard/interceptor/login tests and existing coach component tests are present; backend authentication handler tests exist, while endpoint-level authorization integration coverage is still pending |
 | Mobile/native distribution | ⚪ | The code and instructions target mobile-first/Capacitor use, but no Capacitor dependency or native project configuration is present |
@@ -495,7 +503,7 @@ This audit reflects the source currently present in `backend/src/` and `frontend
 ### Coach dashboard shell and routing
 - **Status**: ✅ Operational slice
 - **Behavior**: The root route resolves the authenticated user from `/auth/me` and routes Coach users to `/coach`; the coach guard prevents Student access. The shell provides Students, Content, Activity, and sign-out actions.
-- **Limits**: Content covers plan/movement creation and workout authoring inside a plan. Editing/deleting, video upload, and matching-rule editing remain deferred. Frontend guards are navigation aids rather than the security boundary.
+- **Limits**: Content covers plan/movement creation, workout authoring, and basic matching-rule create/edit/deactivate. Existing content editing/deleting, video upload, richer rule authoring, and endpoint integration remain deferred. Frontend guards are navigation aids rather than the security boundary.
 - **Key files**: `frontend/app/src/app/app.routes.ts`, `frontend/app/src/app/core/guards/auth.guards.ts`, `frontend/app/src/app/features/coach-dashboard/`
 
 ### Coach workout-plan authoring
@@ -520,13 +528,13 @@ This audit reflects the source currently present in `backend/src/` and `frontend
 
 ### Development data and local demo state
 - **Status**: ✅ Operational slice in Development
-- **Behavior**: Development startup applies EF migrations and seeds one coach, twelve students, three published-workflow-ready plans, movements, workouts, enrollments, and detailed historical workout logs when the database is empty.
+- **Behavior**: Development startup applies EF migrations and seeds the five fixed onboarding questions, one coach, twelve students, three published-workflow-ready plans, movements, workouts, enrollments, and detailed historical workout logs when the database is empty.
 - **Limits**: Seed plans are not published by this seed process, and random data makes exact records non-deterministic.
 - **Key file**: `backend/src/BootyByBeighley.Infrastructure/Seeding/SeedData.cs`
 
 ### OpenAPI, generated API client, and error presentation
 - **Status**: 🟡 Partial slice
-- **Behavior**: Development exposes OpenAPI, NSwag generates the Angular client, and auth, roster, coach plan assignment, activity, coach authoring, student plan/schedule consumption, workout execution, completion, missed logging, and feedback flows use generated clients. The CSRF interceptor uses same-origin cookies; `ErrorService` converts ProblemDetails.
+- **Behavior**: Development exposes OpenAPI, NSwag generates the Angular client, and auth, roster, coach plan assignment, activity, coach authoring, onboarding submission/status, matching-rule CRUD, student plan/schedule consumption, workout execution, completion, missed logging, and feedback flows use generated clients. The CSRF interceptor uses same-origin cookies; `ErrorService` converts ProblemDetails.
 - **Limits**: Future feature clients should continue using generated clients; stale-session behavior now refreshes or clears auth on 401/403.
 - **Key files**: `backend/src/BootyByBeighley.Api/Program.cs`, `nswag.json`, `frontend/app/src/app/core/api/api.ts`, `frontend/app/src/app/core/services/error.service.ts`
 
@@ -540,7 +548,7 @@ This audit reflects the source currently present in `backend/src/` and `frontend
 ### Student plans, schedule, and progress summary
 - **Status**: 🟡 Partial slice; calendar, history, and student day editing are operational
 - **Behavior**: The authenticated student home consumes active published plans, a Today/next schedule, and a Monday-based 7-day calendar derived from selected training days. Students can edit only their own active enrollment days using an exact, distinct weekday count matching plan frequency. Untouched future assignments revise in place; past-started or logged assignments archive and create a replacement effective today. Saves immediately refresh plans, Today, and the current week. The calendar supports Previous/Today/Next navigation and Upcoming/Completed/Missed statuses, and history displays completed and missed workout details. Aggregate completed-workout, missed-workout, and personal-record count APIs also exist.
-- **Limits**: Questionnaire automation and onboarding, auto-renewal, phase progression, aggregate progress visualization, and endpoint-level authorization coverage remain pending. Students still cannot assign or swap plans.
+- **Limits**: Auto-renewal, questionnaire-driven phase progression, richer matching-rule authoring, aggregate progress visualization, and endpoint-level authorization coverage remain pending. No-match reviews are operational and resolved through manual coach assignment; students still cannot assign or swap plans.
 
 ### Workout plan lifecycle
 - **Status**: 🟡 Partial slice
@@ -555,19 +563,19 @@ This audit reflects the source currently present in `backend/src/` and `frontend
 ### Plan enrollment
 - **Status**: ✅ Operational enrollment lifecycle slice
 - **Behavior**: Coach-protected UI and APIs can assign a published plan with selected training days, retrieve student enrollments, revise untouched active assignments, archive and replace logged assignments atomically, pause/resume unexpired enrollments, complete/archive active or paused enrollments, and swap to another published plan. Student-protected UI and APIs can edit distinct training days on only the authenticated student's own active enrollment; exact plan frequency is required, untouched future enrollments revise in place, and past-started or logged enrollments archive with a replacement effective today. Replaced and terminal enrollments retain history and are excluded from active-only schedules.
-- **Limits**: Questionnaire automation and onboarding, auto-renewal, phase progression, and endpoint-level integration coverage remain pending. Student plan assignment and swap remain coach-only.
+- **Limits**: Auto-renewal, questionnaire-driven phase progression, richer matching-rule authoring, and endpoint-level integration coverage remain pending. The no-match workflow is operational with manual coach assignment; all plan assignment and swap actions remain coach-only.
 
-## Domain and Infrastructure Capabilities Without an Active User Workflow
+## Operational Onboarding and Remaining Progression Work
 
 ### Questionnaires and matching rules
-- **Status**: 📦 Domain/infrastructure ready
-- **Implemented logic**: Questionnaire definitions, fixed responses, matching-rule entities, and EF configurations are present.
-- **Missing integration**: No questionnaire command/query/endpoint, coach rule editor, matching engine, onboarding UI, phase progression, or unmatched-student review flow exists.
+- **Status**: ✅ Persisted workflow operational; 🟡 progression, richer editing, and integration coverage remain
+- **Operational**: Exactly five fixed questions are seeded and served. Each submission has a persisted aggregate, operation ID, fixed-option answers, responses, and selected days; duplicate student/operation pairs are rejected. The matcher uses ascending unique active priorities and only accepts a published target whose frequency matches the server-validated submission. Retakes preserve earlier submission records and atomically reconcile enrollment history. The coach Content tab supports basic rule create, update, and deactivate plus a no-match review queue with manual, frequency-compatible plan assignment.
+- **Missing integration**: Automatic phase progression, auto-renewal, richer compound rule editing, and endpoint-level authorization/CSRF/ownership integration coverage remain pending. Manual coach assignment remains the current plan-selection path for review submissions.
 
 ### Workout scheduling and plan progression
 - **Status**: 🟡 Partial operational slice; calendar complete, progression pending
 - **Implemented logic**: Plans have duration, weekly frequency, ordered workouts, enrollment start/current selected days, and lifecycle status. The API computes Today, next, and Monday-based 7-day occurrences only from active published enrollments, applies stable occurrence statuses, and logs stable occurrence dates. Previous/Today/Next calendar navigation and authenticated student-owned day editing with immediate schedule refresh are operational.
-- **Missing integration**: Questionnaire automation and onboarding, questionnaire-driven phase progression, and an auto-renewal job remain inactive.
+- **Missing integration**: Questionnaire-driven phase progression and an auto-renewal job remain inactive.
 
 ### Persistence and repositories
 - **Status**: ✅ Operational backend foundation
@@ -578,18 +586,18 @@ This audit reflects the source currently present in `backend/src/` and `frontend
 
 ### Coach Content page
 - **Status**: 🟡 Operational base slice
-- **Current UI**: A focused Plans/Movements workspace supports loading, empty/error states, draft plan creation and publishing, movement creation, and media indicators.
-- **Remaining work**: Workout authoring inside plans, movement video upload/captions from the UI, editing/deletion, and questionnaire matching-rule management.
+- **Current UI**: A focused Plans/Movements/Matching rules workspace supports loading, empty/error states, draft plan creation and publishing, movement creation, media indicators, and basic matching-rule create/update/deactivate.
+- **Remaining work**: Movement video upload/captions from the UI, content editing/deletion, richer matching-rule authoring, and endpoint integration. The persisted no-match review queue and manual assignment flow are operational.
 
 ### Student experience
 - **Status**: 🟡 Partial operational slice
-- **Current routes**: `/student` provides Today/next selected-day scheduling, a Monday-based 7-day calendar with Previous/Today/Next navigation, active-plan context, occurrence status, Resume, history navigation, sign-out, and exact-frequency editing for the signed-in student's own active enrollments. Successful edits refresh plans, Today, and the current week immediately. `/student/workouts/:planEnrollmentId/:workoutId` provides nested execution and draft recovery. `/student/history` provides detailed completed and missed workout history. Paused/completed/archived enrollments do not appear in active schedules.
-- **Remaining work**: Questionnaire automation and onboarding, auto-renewal, phase progression, aggregate progress charts, rich video/caption playback, background-audio controls, profile, and PR celebration/history are still missing. Students cannot assign plans or swap plans.
+- **Current routes**: `/student` provides Today/next selected-day scheduling, a Monday-based 7-day calendar with Previous/Today/Next navigation, active-plan context, occurrence status, Resume, history navigation, sign-out, onboarding-retake access, and exact-frequency editing for the signed-in student's own active enrollments. `/student/onboarding` handles initial questionnaire onboarding and explicit retake, exact selected-day count, priority first-match enrollment, and no-match coach-review results. Successful edits refresh plans, Today, and the current week immediately. `/student/workouts/:planEnrollmentId/:workoutId` provides nested execution and draft recovery. `/student/history` provides detailed completed and missed workout history. Paused/completed/archived enrollments do not appear in active schedules.
+- **Remaining work**: Auto-renewal, questionnaire-driven phase progression, aggregate progress charts, rich video/caption playback, background-audio controls, profile, PR celebration/history, and endpoint-level onboarding integration coverage are still missing. Students cannot assign plans or swap plans.
 
 ### Authentication experience
 - **Status**: 🟡 Core flow implemented; lifecycle pending
 - **Present**: Self-hosted cookie login/logout/current-user APIs, secure cookie flags, CSRF protection, rate limiting, database role revalidation, Coach/Student policies, Angular role guards, generated-client auth, login screen, student destination, coach sign-out, and stale-session handling.
-- **Missing**: Registration-to-questionnaire onboarding, password change/reset, passkeys/WebAuthn, account lockout, and production proxy/security validation.
+- **Missing**: Password change/reset, passkeys/WebAuthn, account lockout, and production proxy/security validation.
 
 ### Native mobile distribution
 - **Status**: ⚪ Missing
@@ -608,21 +616,21 @@ This audit reflects the source currently present in `backend/src/` and `frontend
 | Frontend app shell | Basic Angular component test exists |
 | Student roster | Generated-client component tests cover roster states, assignment validation, active same-plan update labeling/prefill, training-day display, and enrollment lifecycle actions; mobile Playwright covers coach assignment and lifecycle flows |
 | Activity feed | Component tests cover range changes, loading/error/empty/data states, retry behavior, and stale responses; Playwright E2E exercises the routed workflow |
-| Backend domain/application | Handler tests cover registration/login, enrollment lifecycle/swap/history rules, plus real password hashing, salt, invalid credentials, missing/malformed hashes, and legacy hashes |
-| Authentication frontend | Login, registration, role guards, CSRF credentials, 401/403 rerouting, coach/student logout, and route behavior have focused Vitest coverage |
-| Authorization integration | Endpoint-level Cookie/CSRF/Coach/Student integration tests are still pending; a live local coach login and protected roster request were smoke-tested manually |
+| Backend domain/application | Handler tests cover registration/login, persisted onboarding operation idempotency, matching-rule priority/frequency validation, priority first-match, exact-day rejection, no-match coach review, manual review assignment, retake enrollment reconciliation/history, enrollment lifecycle/swap/history, and password hashing scenarios |
+| Authentication frontend | Login, registration-to-onboarding, role guards, CSRF credentials, 401/403 rerouting, coach/student logout, and route behavior have focused Vitest coverage |
+| Authorization integration | Endpoint-level Cookie/CSRF/Coach/Student integration tests, including onboarding and matching-rule endpoints, are still pending; a live local coach login and protected roster request were smoke-tested manually |
 | Mobile/touch/375px workflows | Playwright runs the student calendar/schedule/history and workout execution flows, plus coach enrollment lifecycle flows, at phone width across configured browsers |
 | Coach plan/movement content | Content component tests cover tabs, list/error/empty states, create flows, publication eligibility, publishing, and retry behavior; plan query/empty-publish handler tests cover backend mapping and invariants |
 | Student scheduling, execution, and history | Backend tests cover Monday-range occurrence generation, active-only cycling, statuses, history projection, logging, PR behavior, and exact-frequency student-owned day updates/versioning; Vitest covers the generated-client edit flow and immediate Today/week reload, while Playwright covers calendar navigation/statuses, Today/next display, Resume, execution, missed saving, retry keys, draft retention, history, and 375px layout |
 | Workout endpoint integration | Student Cookie/CSRF/ownership/published-plan validation and end-to-end feedback/PR/coach-activity persistence still need endpoint-level integration coverage; the training-day update also needs endpoint-level ownership/authorization coverage |
-| Video upload, questionnaire matching, rich media, PR UI | No focused end-to-end coverage is present for these remaining workflows; focused student day-edit component and backend handler tests exist, but authenticated endpoint/E2E coverage remains pending |
+| Questionnaire, matching rules, rich media, PR UI | Onboarding and matching-rule component tests plus backend handler tests cover the operational slice; authenticated endpoint integration and full onboarding/coach-rule E2E coverage remain pending alongside rich media and PR UI coverage |
 
 ## Highest-Priority Audit Gaps
 
 1. Complete the production auth lifecycle: password recovery/change, passkeys, lockout, cookie proxy configuration, and endpoint integration tests.
 2. Add endpoint integration tests for Student authorization/ownership, CSRF, completion idempotency, missed logging, feedback persistence, training-day updates, coach assignment/lifecycle, and coach activity propagation.
-3. Add questionnaire automation and registration-to-questionnaire onboarding while preserving enrollment history.
-4. Add auto-renewal and phase-progression workflows while preserving enrollment history.
+3. Add endpoint integration and mobile E2E coverage for persisted onboarding, matching-rule CRUD, ownership, CSRF, coach review/manual assignment, and matched enrollment behavior.
+4. Add auto-renewal and questionnaire-driven phase-progression workflows while preserving enrollment history and existing immutable submission records.
 5. Add progress analytics and PR celebration/history UI while keeping roster feedback/PR flags truthful.
 6. Add rich captioned video playback, the background-audio/native audio-session behavior, and movement video/caption editing.
-7. Add questionnaire/matching-rule management plus registration-to-questionnaire onboarding, and extend mobile Playwright coverage to those remaining workflows.
+7. Add richer compound matching-rule authoring. Keep no-match resolution as an operational manual coach workflow unless a later product decision changes it.

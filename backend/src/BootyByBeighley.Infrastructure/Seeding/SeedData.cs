@@ -4,9 +4,11 @@ using BootyByBeighley.Domain.Users;
 using BootyByBeighley.Domain.WorkoutLogs;
 using BootyByBeighley.Domain.WorkoutPlans;
 using BootyByBeighley.Domain.Movements;
+using BootyByBeighley.Domain.Questionnaires;
 using BootyByBeighley.Infrastructure.Persistence;
 using BootyByBeighley.Application.Common.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 
 namespace BootyByBeighley.Infrastructure.Seeding;
 
@@ -33,6 +35,17 @@ public static class SeedData
         IUserPasswordService passwordService,
         string? coachPassword)
     {
+        if (!await context.Questionnaires.AnyAsync())
+        {
+            var questions = OnboardingQuestionCatalog.Questions.Select(definition =>
+                Questionnaire.Create(
+                    definition.Question,
+                    definition.QuestionNumber,
+                    JsonSerializer.Serialize(definition.Options)));
+            context.Questionnaires.AddRange(questions);
+            await context.SaveChangesAsync();
+        }
+
         if (context.Users.Any())
         {
             if (string.IsNullOrWhiteSpace(coachPassword))

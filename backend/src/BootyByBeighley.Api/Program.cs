@@ -171,5 +171,6 @@ app.MapAuthEndpoints();
 app.MapStudentEndpoints();
 app.MapCoachEndpoints();
 app.MapProgressEndpoints();
+app.MapOnboardingEndpoints();
 
 app.Run();

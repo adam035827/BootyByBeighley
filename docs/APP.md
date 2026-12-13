@@ -64,7 +64,8 @@ All colors, typography, spacing, and layout are defined as **CSS custom properti
 - Can assign published plans to students, including the start date and the exact number of training days required by each plan.
 - Can pause, resume, complete, or archive an enrollment and can swap a student to a different published plan. Terminal and replaced enrollments remain historical records.
 - Assigning the same plan to a student with an active enrollment revises it in place only when it has no workout history. Once logs exist, the active enrollment is archived and a replacement is created from the new effective date so prior occurrences retain their original schedule meaning.
-- Defines the **questionnaire matching rules** that determine which plan and phase a student receives. This remains planned; coach assignment is currently manual.
+- Defines priority-ordered **questionnaire matching rules** that determine which published plan a student receives. The coach can create, edit, and deactivate rules; active priorities are unique, exact full matches are evaluated in ascending priority order, and the first valid match wins. A rule's optional frequency condition must agree with its published target plan.
+- Reviews persisted no-match onboarding submissions in the coach review queue and manually assigns a compatible published plan with an explicit start date. Review assignment uses the student's submitted training days and does not automate phase selection.
 - Can upload movement demonstration videos via a dedicated **video upload page** in the admin.
 - Can view **individual student workout logs** — sets, reps, weight, notes, and completion history per student.
 - Can manage student accounts (deactivate).
@@ -74,14 +75,14 @@ All colors, typography, spacing, and layout are defined as **CSS custom properti
 - The primary end-user audience.
 - **Self-registers** — no coach invite required.
 - Account defaults to **active** status; a subscription/payment gate will be added in a future phase (see Payments below).
-- Receives a plan from the coach or, in the planned questionnaire workflow, through automated matching after onboarding.
+- Receives a plan from the coach or through automated matching after onboarding.
 - Can be enrolled in **multiple plans simultaneously** (e.g. a strength plan and a conditioning plan at the same time).
 - Can select or edit the training days for each active enrollment they own, using exactly the plan's required number of distinct weekdays. Students still cannot assign plans or swap between plans; those actions remain coach-only.
 - Logs workout completions, sets, reps, and weight for each movement.
 - Can **leave personal notes** on any completed workout session.
 - Can **submit feedback** on a workout (difficulty rating + optional comment visible to the coach).
-- Can re-take the questionnaire at any time to change focus or progress to the next phase once questionnaire matching is implemented.
-- All historical workout data is retained when changing or adding plans.
+- Can re-take the questionnaire at any time. Every retake creates a separate submission record without rewriting an earlier one, and only enrollment state is reconciled; automatic phase progression remains planned. A pending review record can transition to matched only through manual coach resolution.
+- All historical workout data and prior onboarding submissions are retained when changing or adding plans.
 - Can watch demonstration videos for each movement within a workout.
 - Has no access to admin/content-creation screens.
 
@@ -89,13 +90,13 @@ All colors, typography, spacing, and layout are defined as **CSS custom properti
 
 ## Onboarding Questionnaire
 
-The questionnaire and automated matching workflow are planned. Once implemented, new students will complete a questionnaire after registration and their answers will drive plan matching. Current enrollments are assigned manually by the coach.
+The core questionnaire and automated matching workflow are operational. New students are routed to `/student/onboarding` after registration or when the student home has no active plan and onboarding is incomplete. Students can explicitly retake the questionnaire from student home.
 
-**Captured data points (initial set — subject to expansion):**
+**Fixed seeded questions:**
 
-> All questionnaire questions use **fixed answer options** (no free text) so that matching can be fully automated.
+> The application seeds and serves exactly five fixed questions with fixed answer options (no free text). Coach editing of question definitions is not part of the current workflow.
 
-| Question | Answer options (indicative — coach configures) | Purpose |
+| Question | Answer options | Purpose |
 |---|---|---|
 | Current fitness/experience level | Beginner / Intermediate / Advanced | Match plan difficulty |
 | Primary goal | Tone up / Lose weight / Build strength / Improve endurance | Match plan outcome focus |
@@ -106,16 +107,21 @@ The questionnaire and automated matching workflow are planned. Once implemented,
 **Plan phases:**
 - Each workout plan has one or more **phases** (e.g. Phase 1, Phase 2, Phase 3).
 - The coach publishes new phases on a rolling basis throughout the year.
-- A student progresses through phases sequentially within a plan.
+- Phase progression is manual in the operational product. Automatic questionnaire-driven progression remains planned, and the matcher currently targets a workout plan rather than phase advancement.
 
-**Matching logic:**
-- Matching is **rule-based** — the coach defines explicit rules in the admin (e.g. "if goal = Tone up AND level = Beginner AND days = 3 → assign Plan A Phase 1").
-- Rules are evaluated in priority order; the first matching rule wins.
-- The best-matching active plan and phase are presented to the student.
-- If a student re-takes the questionnaire and their answers match a plan they are already on, they are advanced to the **next phase** of that plan rather than restarting.
-- If the answers point to a different plan, the student is enrolled in the new plan (previous plan history is retained).
-- If no rule matches, the coach is notified to review and can manually enroll the student.
-- Students can re-take the questionnaire at any time; matching automation or the coach determines any resulting plan assignment or phase progression.
+**Persisted submission and matching logic:**
+- Each submission is persisted as an `OnboardingSubmission` aggregate with its five responses and selected training days. A unique student/operation ID prevents duplicate submission persistence, and a retry of an already-submitted operation is rejected rather than mutating the original record.
+- Matching is **rule-based** — the coach creates, updates, and deactivates explicit fixed-option condition rules in the admin.
+- Active-rule priorities are unique at the application and database levels. Rules are evaluated in ascending priority; the first rule whose conditions all match and whose target is a published plan with the selected training frequency wins.
+- The final onboarding step and every assignment path require the plan's exact training frequency as a distinct weekday count. Server-side validation rejects a frequency condition that disagrees with its target plan.
+- A new match creates a plan enrollment. A retake never rewrites the prior submission or responses: enrollment reconciliation preserves the current assignment when unchanged, revises an untouched future assignment, or atomically archives and replaces a started/logged assignment. Re-takes that change to another plan archive only the prior onboarding-owned active enrollment.
+- If no rule produces a valid published-plan match, onboarding persists a `CoachReview` submission and its five responses without creating an enrollment. The no-match coach queue is operational; the coach chooses an eligible published plan and manually assigns it with a start date.
+- Students can re-take the questionnaire at any time. Phase progression and auto-renewal remain separate pending workflows.
+
+**Pending questionnaire scope:**
+- Richer matching-rule authoring, such as compound/grouped condition editing, remains planned; the operational editor supports basic condition maps, priority, target plan, update, and deactivation.
+- Endpoint-level authorization and integration coverage for onboarding, coach review, and matching-rule endpoints remains pending.
+- Automatic phase progression and plan auto-renewal remain pending; the current review and roster workflows assign plans manually.
 
 ---
 
@@ -139,9 +145,9 @@ A structured, multi-week program created by the coach. Each plan is a **distinct
 - A student can be enrolled in multiple plans simultaneously.
 
 **Plan completion behavior:**
-- **2 weeks before a plan ends**, the student receives a prompt to re-take the questionnaire and choose what comes next.
-- If the student does not act, the **current plan auto-renews** (restarts from week 1) at the end date.
-- Plan assignment and swaps remain coach-controlled or questionnaire-automation-controlled; the student cannot directly assign or swap plans.
+- **Planned**: 2 weeks before a plan ends, prompt the student to re-take the questionnaire and choose what comes next.
+- **Planned**: if the student does not act, auto-renew the current plan from week 1 at the end date.
+- In the operational product, coaches assign or swap plans manually, including assignment from the onboarding review queue. Students cannot directly assign or swap plans, and no phase automation is currently active.
 
 ### Workout
 A single training session within a plan.
@@ -248,15 +254,15 @@ The student's home screen has three sections, with **Today's Workout as the prim
 | Area | Summary | Status |
 |---|---|---|
 | Authentication (self-hosted) | Email/password, secure cookies, CSRF protection, role policies, and Angular role routing | Partial — core login/logout/role flow complete; account lifecycle pending |
-| Self-registration | Students create their own accounts; registration always assigns the Student role | Complete basic flow; onboarding handoff pending |
-| Onboarding questionnaire | Fixed-option questions; answers drive automated plan matching | Planned |
-| Questionnaire matching rules | Coach defines explicit rules in admin; first match wins | Planned |
-| Coach-managed student plan assignment | Coach assigns published plans, start dates, and required training days; can revise, pause, resume, complete, archive, and swap enrollments while preserving history | Operational; questionnaire-driven assignment remains pending |
+| Self-registration | Students create their own accounts; registration always assigns the Student role | Operational; registration hands off to questionnaire onboarding |
+| Onboarding questionnaire | Persisted idempotent submission aggregate, five fixed questions, exact distinct training-day count, priority matching, immutable retake reconciliation, and persisted no-match coach review | Operational; endpoint integration, phase progression, and richer editor pending |
+| Questionnaire matching rules | Coach creates, edits, and deactivates priority-ordered rules; active priorities and plan-frequency consistency are server-enforced; first valid full match wins | Operational basic CRUD; richer condition editor pending |
+| Coach-managed student plan assignment | Coach manually assigns published plans, including from the no-match review queue, with start dates and required training days; can revise, pause, resume, complete, archive, and swap while preserving history | Operational |
 | Plan completion & auto-renewal | 2-week warning prompt; auto-renews if student takes no action; questionnaire or coach controls resulting plan assignment/swap | Planned |
 | Student day self-selection | Authenticated students pick or edit distinct weekdays for an active enrollment they own, exactly matching plan frequency; history-safe same-day versioning refreshes Today and week immediately | Operational; students cannot assign or swap plans |
 | Movement library | Coach-managed reusable movements with Azure Blob-hosted demo videos | Planned |
 | Video upload (coach) | Dedicated upload page in admin; stores to Azure Blob Storage | Planned |
-| Coach admin — content management | List/create/publish eligible plans and list/create movements | Partial — workout authoring, editing, media, and matching rules pending |
+| Coach admin — content management | List/create/publish eligible plans, list/create movements, and manage basic matching rules | Partial — editing, media, richer matching editor, and endpoint integration pending |
 | Coach admin — student log view | View individual student workout logs, feedback, missed workouts | Planned |
 | Student — home screen | Today's workout (hero) + Monday-based 7-day calendar + my plans | Operational — deterministic multi-plan Today/next scheduling, Previous/Today/Next calendar navigation, occurrence status, Resume, history, and active-only schedule generation |
 | Student — multi-plan enrollment | Students enrolled in multiple plans simultaneously | Operational; students can edit training days only on their own active enrollments and cannot assign or swap plans |
@@ -343,7 +349,7 @@ The template's original Cosmos DB infrastructure layer has been **replaced with 
 
 | Concept | Layer |
 |---|---|
-| `WorkoutPlan`, `Workout`, `Movement`, `Questionnaire`, `QuestionnaireResponse`, `MatchingRule`, `PlanEnrollment`, `WorkoutLogEntry`, `WorkoutFeedback`, `MissedWorkout`, `PersonalRecord`, `User` | `BootyByBeighley.Domain` |
+| `WorkoutPlan`, `Workout`, `Movement`, `Questionnaire`, `QuestionnaireResponse`, `OnboardingSubmission`, `MatchingRule`, `PlanEnrollment`, `WorkoutLogEntry`, `WorkoutFeedback`, `MissedWorkout`, `PersonalRecord`, `User` | `BootyByBeighley.Domain` |
 | EF Core `DbContext`, repositories, PostgreSQL configuration | `BootyByBeighley.Infrastructure` |
 | Azure Blob Storage client (video upload/retrieval) | `BootyByBeighley.Infrastructure` |
 | Cookie authentication, CSRF, session validation, and role policies | `BootyByBeighley.Api` |

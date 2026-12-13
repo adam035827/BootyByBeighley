@@ -34,7 +34,15 @@ internal sealed class QuestionnaireResponseConfiguration : IEntityTypeConfigurat
             .HasForeignKey(qr => qr.QuestionnaireId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // Indexes
+        builder.HasOne(qr => qr.Submission)
+            .WithMany()
+            .HasForeignKey(qr => qr.SubmissionId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Legacy responses have no submission and are excluded from this constraint.
+        builder.HasIndex(qr => new { qr.SubmissionId, qr.QuestionnaireId })
+            .IsUnique()
+            .HasFilter("\"SubmissionId\" IS NOT NULL");
         builder.HasIndex(qr => qr.UserId);
         builder.HasIndex(qr => qr.QuestionnaireId);
         builder.HasIndex(qr => qr.AnsweredAt);

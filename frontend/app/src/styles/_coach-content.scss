@@ -34,7 +34,7 @@
 
 .content__tabs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 0 0 var(--space-5);
   border-bottom: 1px solid color-mix(in srgb, var(--color-primary) 20%, transparent);
   background: transparent;
@@ -305,6 +305,84 @@
   margin-left: 0;
 }
 
+.rule-form__conditions {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-4) 0 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.rule-form__conditions legend {
+  padding: 0;
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.rule-form__hint {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.rule-item__priority {
+  display: block;
+  margin-bottom: var(--space-1);
+  color: var(--color-secondary-dark);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+}
+
+.rule-item__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.content .rule-item__deactivate {
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+.review-queue {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+  padding: var(--space-4);
+  border-left: 4px solid var(--color-secondary-dark);
+  background: var(--color-secondary-light);
+}
+
+.review-queue__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.review-queue__heading h3,
+.review-queue__heading p,
+.review-item h4,
+.review-item p {
+  margin: 0;
+}
+
+.review-item {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+  border-top: 1px solid rgb(88 96 120 / 0.24);
+}
+
+.review-item p {
+  margin-top: var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
 @keyframes form-reveal {
   from {
     opacity: 0;
@@ -362,6 +440,13 @@
     grid-row: 1 / span 2;
     grid-column: 2;
     align-self: center;
+    margin-top: 0;
+  }
+
+  .rule-item__actions {
+    grid-column: 2;
+    align-self: center;
+    justify-content: flex-end;
     margin-top: 0;
   }
 }

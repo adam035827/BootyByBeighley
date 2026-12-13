@@ -1,0 +1,112 @@
+<main class="onboarding">
+  <header class="onboarding__header">
+    <span class="onboarding__brand">Booty by Beighley</span>
+  </header>
+
+  @if (isLoading()) {
+    <section class="onboarding__state" role="status">
+      <span class="onboarding__spinner" aria-hidden="true"></span>
+      <p>Loading your questions...</p>
+    </section>
+  } @else if (submission()) {
+    <section class="onboarding__result" aria-labelledby="result-heading">
+      <p class="onboarding__eyebrow">Questionnaire complete</p>
+      @if (submission()?.requiresCoachReview) {
+        <h1 id="result-heading">Your coach will find your best fit.</h1>
+        <p>Your answers are saved. Your coach will review them and contact you when your plan is ready.</p>
+        <div class="onboarding__result-mark" aria-hidden="true">✓</div>
+      } @else if (submission()?.matchedPlan; as matchedPlan) {
+        <h1 id="result-heading">You matched with {{ matchedPlan.name }}.</h1>
+        <p>Your {{ matchedPlan.trainingFrequencyDaysPerWeek }}-day plan is ready with the training days you selected.</p>
+        <div class="onboarding__result-mark" aria-hidden="true">✓</div>
+      }
+      <button class="onboarding__primary" type="button" (click)="goHome()">
+        Return home
+      </button>
+    </section>
+  } @else {
+    <section class="onboarding__content" aria-labelledby="question-heading">
+      <div class="onboarding__progress">
+        <span>{{ progressText() }}</span>
+        <span>{{ answersCount() }} answered</span>
+      </div>
+      <progress
+        class="onboarding__progress-track"
+        [value]="isTrainingDayStep() ? questions().length : currentStep()"
+        [max]="questions().length"
+        aria-label="Questionnaire progress"
+      ></progress>
+
+      @if (error()) {
+        <div class="onboarding__error" role="alert">
+          <p>{{ error() }}</p>
+          @if (questions().length === 0) {
+            <button class="onboarding__secondary" type="button" (click)="loadStatus()">Try again</button>
+          }
+        </div>
+      }
+
+      @if (isTrainingDayStep()) {
+        <div class="onboarding__question">
+          <p class="onboarding__eyebrow">Your schedule</p>
+          <h1 id="question-heading">Which {{ trainingFrequency() }} days work for you?</h1>
+          <p class="onboarding__copy">Choose exactly {{ trainingFrequency() }} distinct weekdays.</p>
+        </div>
+        <fieldset class="onboarding__days">
+          <legend class="onboarding__selection-count">
+            {{ selectedTrainingDays().length }}/{{ trainingFrequency() }} selected
+          </legend>
+          @for (day of weekdays; track day.value) {
+            <label class="onboarding__day">
+              <input
+                type="checkbox"
+                [checked]="selectedTrainingDays().includes(day.value)"
+                [disabled]="isSubmitting() || (!selectedTrainingDays().includes(day.value) && selectedTrainingDays().length >= trainingFrequency())"
+                (change)="toggleTrainingDay(day.value, $event)"
+              />
+              <span><strong>{{ day.short }}</strong><small>{{ day.name }}</small></span>
+            </label>
+          }
+        </fieldset>
+      } @else if (currentQuestion(); as question) {
+        <div class="onboarding__question">
+          <p class="onboarding__eyebrow">Plan matching</p>
+          <h1 id="question-heading">{{ question.question }}</h1>
+          <p class="onboarding__copy">Choose the answer that fits you best right now.</p>
+        </div>
+        <fieldset class="onboarding__options">
+          <legend class="onboarding__sr-only">{{ question.question }}</legend>
+          @for (option of question.options; track option) {
+            <label class="onboarding__option">
+              <input
+                type="radio"
+                [name]="question.key"
+                [value]="option"
+                [checked]="isSelected(question.key, option)"
+                (change)="selectAnswer(question, option)"
+              />
+              <span>{{ option }}</span>
+            </label>
+          }
+        </fieldset>
+      }
+
+      <div class="onboarding__actions">
+        @if (currentStep() > 0) {
+          <button class="onboarding__back" type="button" [disabled]="isSubmitting()" (click)="goBack()">
+            <span aria-hidden="true">←</span> Back
+          </button>
+        }
+        @if (isTrainingDayStep()) {
+          <button class="onboarding__primary" type="button" [disabled]="!canContinue()" (click)="submit()">
+            {{ isSubmitting() ? 'Matching...' : 'Match plan' }}
+          </button>
+        } @else {
+          <button class="onboarding__primary" type="button" [disabled]="!canContinue()" (click)="continue()">
+            Continue
+          </button>
+        }
+      </div>
+    </section>
+  }
+</main>
