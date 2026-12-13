@@ -145,9 +145,10 @@ A structured, multi-week program created by the coach. Each plan is a **distinct
 - A student can be enrolled in multiple plans simultaneously.
 
 **Plan completion behavior:**
-- **Planned**: 2 weeks before a plan ends, prompt the student to re-take the questionnaire and choose what comes next.
-- **Planned**: if the student does not act, auto-renew the current plan from week 1 at the end date.
-- In the operational product, coaches assign or swap plans manually, including assignment from the onboarding review queue. Students cannot directly assign or swap plans, and no phase automation is currently active.
+- Beginning 2 weeks before a plan ends, the student home shows a progression decision. If the plan has a published, compatible next phase, the student can explicitly advance or retake the questionnaire; an incompatible frequency sends the student back through questionnaire matching.
+- Advancing a phase schedules the linked plan after the current end date while preserving the current plan's remaining workouts.
+- If no next phase is configured or published, an expired active plan renews automatically from its inherited training days. The renewal is an idempotent history-safe replacement, not a read-side write.
+- Questionnaire-driven re-matching and coach assignment remain available; students cannot freely assign or swap outside the constrained progression choices.
 
 ### Workout
 A single training session within a plan.
@@ -258,7 +259,7 @@ The student's home screen has three sections, with **Today's Workout as the prim
 | Onboarding questionnaire | Persisted idempotent submission aggregate, five fixed questions, exact distinct training-day count, priority matching, immutable retake reconciliation, and persisted no-match coach review | Operational; endpoint integration, phase progression, and richer editor pending |
 | Questionnaire matching rules | Coach creates, edits, and deactivates priority-ordered rules; active priorities and plan-frequency consistency are server-enforced; first valid full match wins | Operational basic CRUD; richer condition editor pending |
 | Coach-managed student plan assignment | Coach manually assigns published plans, including from the no-match review queue, with start dates and required training days; can revise, pause, resume, complete, archive, and swap while preserving history | Operational |
-| Plan completion & auto-renewal | 2-week warning prompt; auto-renews if student takes no action; questionnaire or coach controls resulting plan assignment/swap | Planned |
+| Plan completion & auto-renewal | 2-week decision window, explicit linked-phase advancement, and automatic expired same-plan renewal with operation-id replay protection | Operational |
 | Student day self-selection | Authenticated students pick or edit distinct weekdays for an active enrollment they own, exactly matching plan frequency; history-safe same-day versioning refreshes Today and week immediately | Operational; students cannot assign or swap plans |
 | Movement library | Coach-managed reusable movements with Azure Blob-hosted demo videos | Planned |
 | Video upload (coach) | Dedicated upload page in admin; stores to Azure Blob Storage | Planned |

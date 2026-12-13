@@ -85,6 +85,8 @@ describe('StudentHomeComponent', () => {
     getMyPlans: ReturnType<typeof vi.fn>;
     getMySchedule: ReturnType<typeof vi.fn>;
     getMyWeekSchedule: ReturnType<typeof vi.fn>;
+    getMyPlanProgression: ReturnType<typeof vi.fn>;
+    progressMyPlanEnrollment: ReturnType<typeof vi.fn>;
     updateMyTrainingDays: ReturnType<typeof vi.fn>;
   };
   const auth = {
@@ -112,6 +114,8 @@ describe('StudentHomeComponent', () => {
       getMyPlans: vi.fn(),
       getMySchedule: vi.fn(),
       getMyWeekSchedule: vi.fn().mockReturnValue(of(weekSchedule)),
+      getMyPlanProgression: vi.fn().mockReturnValue(of([])),
+      progressMyPlanEnrollment: vi.fn().mockReturnValue(of({})),
       updateMyTrainingDays: vi.fn().mockReturnValue(of({
         id: 'replacement-1',
         studentId: 'student-1',
@@ -248,6 +252,60 @@ describe('StudentHomeComponent', () => {
 
     expect(previous).not.toEqual(today);
     expect(next).not.toEqual(today);
+  });
+
+  it('offers the linked next phase before the current plan ends', () => {
+    studentClient.getMyPlans.mockReturnValue(of(plans));
+    studentClient.getMySchedule.mockReturnValue(of(todaySchedule));
+    studentClient.getMyPlanProgression.mockReturnValue(of([{
+      enrollmentId: 'enrollment-1',
+      planId: 'plan-1',
+      planName: 'Strength Foundations',
+      endDate: '2026-12-20',
+      daysRemaining: 8,
+      isExpired: false,
+      action: 'Advance',
+      nextPlanId: 'plan-next',
+      nextPlanName: 'Strength Build',
+      nextStartDate: '2026-12-21',
+      selectedTrainingDays: [1, 3, 5],
+      requiredTrainingDays: 3,
+    }]));
+    createComponent();
+
+    expect(fixture.nativeElement.textContent).toContain('Strength Build is next.');
+    fixture.componentInstance.advanceProgression();
+    expect(studentClient.progressMyPlanEnrollment).toHaveBeenCalledWith('enrollment-1', {
+      operationId: expect.any(String),
+      choice: 2,
+      selectedTrainingDays: [1, 3, 5],
+    });
+  });
+
+  it('automatically renews an expired plan without a linked phase', () => {
+    studentClient.getMyPlans.mockReturnValue(of(plans));
+    studentClient.getMySchedule.mockReturnValue(of(todaySchedule));
+    studentClient.getMyPlanProgression.mockReturnValue(of([{
+      enrollmentId: 'enrollment-1',
+      planId: 'plan-1',
+      planName: 'Strength Foundations',
+      endDate: '2026-12-11',
+      daysRemaining: 0,
+      isExpired: true,
+      action: 'Renew',
+      nextPlanId: null,
+      nextPlanName: null,
+      nextStartDate: '2026-12-12',
+      selectedTrainingDays: [1, 3, 5],
+      requiredTrainingDays: 3,
+    }]));
+    createComponent();
+
+    expect(studentClient.progressMyPlanEnrollment).toHaveBeenCalledWith('enrollment-1', {
+      operationId: expect.any(String),
+      choice: 1,
+      selectedTrainingDays: [1, 3, 5],
+    });
   });
 
   it('requires the plan frequency and saves student training days through the generated client', () => {

@@ -382,10 +382,11 @@ For the full product definition and all planned features see `docs/APP.md`.
 ---
 
 ### Plan Completion & Auto-Renewal Logic
-- **Status**: 📋 Planned
-- **Layer**: backend
-- **Description**: **2 weeks before a plan ends**, prompt the student to re-take the questionnaire. If the student does not act, the plan **auto-renews** (restarts from week 1) at the end date. Any resulting plan assignment or swap is performed by questionnaire automation or the coach; students cannot directly assign or swap plans.
-- **Backend work**: Add scheduled job or cron trigger to send renewal prompts
+- **Status**: ✅ Operational
+- **Layer**: backend + frontend
+- **Description**: During the final 14 days, the student home reads plan progression status without mutating enrollment state. A published linked phase is offered as an explicit action; the linked plan must be compatible with the student's selected-day count. If no eligible phase exists, the same plan renews through an explicit client-issued mutation after expiry and starts from the current date.
+- **History and idempotency**: Early phase progression schedules the next enrollment after the current end date and preserves the source enrollment's remaining schedule. Expired renewal completes the source. Both transitions store the source enrollment, operation ID, and choice; replays with the same payload return the original result and changed payloads are rejected.
+- **Key files**: `backend/src/BootyByBeighley.Application/Features/PlanEnrollment/Commands/ProgressPlanEnrollmentCommand.cs`, `GetPlanProgressionQuery.cs`, `StudentEndpoints.cs`, and `frontend/app/src/app/features/student-home/`.
 
 ---
 
@@ -586,9 +587,9 @@ This audit reflects the source currently present in `backend/src/` and `frontend
 - **Remaining work**: Automatic phase progression, auto-renewal, and richer compound rule editing remain pending. Manual coach assignment remains the current plan-selection path for review submissions.
 
 ### Workout scheduling and plan progression
-- **Status**: 🟡 Partial operational slice; calendar complete, progression pending
-- **Implemented logic**: Plans have duration, weekly frequency, ordered workouts, enrollment start/current selected days, and lifecycle status. The API computes Today, next, and Monday-based 7-day occurrences only from active published enrollments, applies stable occurrence statuses, and logs stable occurrence dates. Previous/Today/Next calendar navigation and authenticated student-owned day editing with immediate schedule refresh are operational.
-- **Missing integration**: Questionnaire-driven phase progression and an auto-renewal job remain inactive.
+- **Status**: ✅ Operational
+- **Implemented logic**: Plans have duration, weekly frequency, ordered workouts, enrollment start/current selected days, and lifecycle status. The API computes Today, next, and Monday-based 7-day occurrences only from active published enrollments, applies stable occurrence statuses, and logs stable occurrence dates. During the final 14 days it also returns a read-only progression decision. Linked phases use an explicit student mutation; expired plans without an eligible next phase renew automatically from the student home with operation replay protection.
+- **Remaining work**: Richer questionnaire-driven phase recommendations and aggregate progress visualization remain separate presentation/matching enhancements.
 
 ### Persistence and repositories
 - **Status**: ✅ Operational backend foundation

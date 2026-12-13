@@ -16,6 +16,9 @@ internal sealed class PlanEnrollmentConfiguration : IEntityTypeConfiguration<Pla
         builder.Property(pe => pe.WorkoutPlanId)
             .IsRequired();
 
+        builder.Property(pe => pe.ProgressionOperationId);
+        builder.Property(pe => pe.ProgressedFromEnrollmentId);
+
         builder.Property(pe => pe.EnrolledAt)
             .IsRequired();
 
@@ -57,5 +60,9 @@ internal sealed class PlanEnrollmentConfiguration : IEntityTypeConfiguration<Pla
             .IsUnique()
             .HasFilter("\"Status\" = 1");
         builder.HasIndex(pe => pe.Status);
+        builder.HasIndex(pe => new { pe.UserId, pe.ProgressionOperationId })
+            .IsUnique()
+            .HasFilter("\"ProgressionOperationId\" IS NOT NULL");
+        builder.HasIndex(pe => pe.ProgressedFromEnrollmentId);
     }
 }

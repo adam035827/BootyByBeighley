@@ -7,6 +7,9 @@ public class PlanEnrollment : Entity
 {
     public Guid UserId { get; private set; }
     public Guid WorkoutPlanId { get; private set; }
+    public Guid? ProgressedFromEnrollmentId { get; private set; }
+    public Guid? ProgressionOperationId { get; private set; }
+    public PlanProgressionChoice? ProgressionChoice { get; private set; }
     public DateTime EnrolledAt { get; private set; }
     public DateTime StartDate { get; private set; }
     public DateTime PlannedEndDate { get; private set; }
@@ -173,6 +176,23 @@ public class PlanEnrollment : Entity
             throw new InvalidOperationException("An expired plan enrollment cannot be resumed.");
 
         Status = PlanEnrollmentStatus.Active;
+    }
+
+    public void MarkProgression(
+        Guid sourceEnrollmentId,
+        Guid operationId,
+        PlanProgressionChoice choice)
+    {
+        if (sourceEnrollmentId == Guid.Empty)
+            throw new ArgumentException("A source enrollment id is required.", nameof(sourceEnrollmentId));
+        if (operationId == Guid.Empty)
+            throw new ArgumentException("A progression operation id is required.", nameof(operationId));
+        if (!Enum.IsDefined(choice))
+            throw new ArgumentException("A valid progression choice is required.", nameof(choice));
+
+        ProgressedFromEnrollmentId = sourceEnrollmentId;
+        ProgressionOperationId = operationId;
+        ProgressionChoice = choice;
     }
 
     public void Complete()

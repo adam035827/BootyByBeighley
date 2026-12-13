@@ -29,6 +29,62 @@
   </section>
 
   <section class="student-home__content" aria-labelledby="workouts-heading">
+    @if (progressionError()) {
+      <section class="student-home__progression student-home__progression--error" role="alert">
+        <p>{{ progressionError() }}</p>
+        <button
+          type="button"
+          class="student-home__secondary"
+          [disabled]="progressingEnrollmentId() !== null"
+          (click)="retryProgression()"
+        >
+          Try again
+        </button>
+      </section>
+    }
+
+    @if (progression() && !isLoading() && !error()) {
+      <section class="student-home__progression" aria-labelledby="progression-heading">
+        <div>
+          <p class="student-home__eyebrow">Plan progression</p>
+          @if (progression()?.action === 'Advance') {
+            <h2 id="progression-heading">{{ progression()?.nextPlanName }} is next.</h2>
+            @if (canAdvanceProgression()) {
+              <p>
+                Start {{ formatScheduleDate(progression()!.nextStartDate) }} after {{ progression()!.planName }} ends.
+                Advance now or retake the questionnaire if your goals changed.
+              </p>
+            } @else {
+              <p>
+                This phase needs {{ progression()!.requiredTrainingDays }} training days. Retake the questionnaire to choose a compatible schedule.
+              </p>
+            }
+          } @else if (progression()?.isExpired) {
+            <h2 id="progression-heading">Renewing {{ progression()?.planName }}.</h2>
+            <p>Your schedule will refresh as soon as the new enrollment is saved.</p>
+          } @else {
+            <h2 id="progression-heading">{{ progression()?.planName }} ends in {{ progression()?.daysRemaining }} days.</h2>
+            <p>The same plan will renew automatically when it ends. You can retake the questionnaire now if your goals changed.</p>
+          }
+        </div>
+        <div class="student-home__progression-actions">
+          @if (canAdvanceProgression()) {
+            <button
+              type="button"
+              class="student-home__primary"
+              [disabled]="progressingEnrollmentId() !== null"
+              (click)="advanceProgression()"
+            >
+              {{ progressingEnrollmentId() === progression()?.enrollmentId ? 'Advancing...' : 'Advance plan' }}
+            </button>
+          }
+          <button type="button" class="student-home__secondary" (click)="retakeQuestionnaire()">
+            Retake questionnaire
+          </button>
+        </div>
+      </section>
+    }
+
     @if (isLoading()) {
       <div class="student-home__loading" role="status">Loading your schedule...</div>
     } @else if (error()) {

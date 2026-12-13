@@ -14,6 +14,7 @@ import { forkJoin } from 'rxjs';
 import {
   OnboardingClient,
   OnboardingStatusDto,
+  PlanProgressionDto,
   ScheduledWorkoutDto,
   StudentClient,
   StudentPlanDto,
@@ -36,12 +37,16 @@ export class StudentHomeComponent implements OnInit {
   private readonly onboardingClient = inject(OnboardingClient);
   private readonly router = inject(Router);
   private readonly studentClient = inject(StudentClient);
+  private readonly completedProgressions = new Set<string>();
   private weekRequestVersion = 0;
 
   readonly user = this.auth.currentUser;
   readonly firstName = computed(() => this.user()?.name.trim().split(/\s+/)[0] ?? '');
   readonly plans = signal<StudentPlanDto[]>([]);
   readonly onboardingStatus = signal<OnboardingStatusDto | null>(null);
+  readonly progression = signal<PlanProgressionDto | null>(null);
+  readonly progressionError = signal<string | null>(null);
+  readonly progressingEnrollmentId = signal<string | null>(null);
   readonly schedule = signal<StudentScheduleDto | null>(null);
   readonly weekSchedule = signal<StudentWeekScheduleDto | null>(null);
   readonly weekStart = signal(this.mondayOf(new Date()));
@@ -189,6 +194,25 @@ export class StudentHomeComponent implements OnInit {
     await this.router.navigateByUrl('/student/onboarding?retake=true');
   }
 
+  canAdvanceProgression(): boolean {
+    const progression = this.progression();
+    return progression?.action === 'Advance' &&
+      progression.selectedTrainingDays.length === progression.requiredTrainingDays;
+  }
+
+  advanceProgression(): void {
+    const progression = this.progression();
+    if (!progression || !this.canAdvanceProgression() || this.progressingEnrollmentId()) return;
+    this.progressPlan(progression, 2);
+  }
+
+  retryProgression(): void {
+    const progression = this.progression();
+    if (progression?.isExpired && progression.action === 'Renew') {
+      this.progressPlan(progression, 1);
+    }
+  }
+
   workoutStatus(status: string | null): string {
     return status ?? 'Upcoming';
   }
@@ -298,14 +322,22 @@ export class StudentHomeComponent implements OnInit {
     forkJoin({
       plans: this.studentClient.getMyPlans(),
       schedule: this.studentClient.getMySchedule(this.localDate()),
+      progression: this.studentClient.getMyPlanProgression(this.localDate()),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ plans, schedule }) => {
+        next: ({ plans, schedule, progression }) => {
           this.plans.set(plans);
           this.schedule.set(schedule);
+          this.progression.set(progression[0] ?? null);
           this.isLoading.set(false);
           this.loadWeek();
+          const expiredRenewal = progression.find(item =>
+            item.isExpired &&
+            item.action === 'Renew' &&
+            !this.completedProgressions.has(`${item.enrollmentId}:1`),
+          );
+          if (expiredRenewal) this.progressPlan(expiredRenewal, 1);
         },
         error: error => {
           this.isLoading.set(false);
@@ -313,6 +345,34 @@ export class StudentHomeComponent implements OnInit {
           this.error.set(`Unable to load your schedule. ${detail}`);
         },
       });
+  }
+
+  private progressPlan(progression: PlanProgressionDto, choice: number): void {
+    this.progressingEnrollmentId.set(progression.enrollmentId);
+    this.progressionError.set(null);
+    const operationKey = `plan-progression:${progression.enrollmentId}:${choice}`;
+    const operationId = globalThis.sessionStorage.getItem(operationKey) ?? globalThis.crypto.randomUUID();
+    globalThis.sessionStorage.setItem(operationKey, operationId);
+
+    this.studentClient.progressMyPlanEnrollment(progression.enrollmentId, {
+      operationId,
+      choice,
+      selectedTrainingDays: [...progression.selectedTrainingDays],
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.completedProgressions.add(`${progression.enrollmentId}:${choice}`);
+        globalThis.sessionStorage.removeItem(operationKey);
+        this.progressingEnrollmentId.set(null);
+        this.progression.set(null);
+        this.loadPlans();
+      },
+      error: error => {
+        this.progressingEnrollmentId.set(null);
+        this.progressionError.set(
+          this.errorService.extractMessage(error as HttpErrorResponse),
+        );
+      },
+    });
   }
 
   private localDate(): string {

@@ -6,6 +6,7 @@ using BootyByBeighley.Application.Features.Users.Queries;
 using BootyByBeighley.Application.Features.WorkoutLogging.Commands;
 using BootyByBeighley.Application.Features.WorkoutLogging.Queries;
 using BootyByBeighley.Application.Features.WorkoutScheduling.Queries;
+using BootyByBeighley.Domain.PlanEnrollments;
 
 namespace BootyByBeighley.Api.Features;
 
@@ -29,6 +30,20 @@ public static class StudentEndpoints
             .WithName("GetMyWeekSchedule")
             .Produces<StudentWeekScheduleDto>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        group.MapGet("/my/plan-progression", GetMyPlanProgression)
+            .WithName("GetMyPlanProgression")
+            .Produces<List<PlanProgressionDto>>();
+
+        group.MapPost("/my/plan-enrollments/{planEnrollmentId:guid}/progress", ProgressMyPlanEnrollment)
+            .WithName("ProgressMyPlanEnrollment")
+            .WithParameterValidation()
+            .RequireAntiforgery()
+            .Produces<PlanEnrollmentDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapGet("/my/workout-history", GetMyWorkoutHistory)
             .WithName("GetMyWorkoutHistory")
@@ -131,6 +146,60 @@ public static class StudentEndpoints
                 detail: ex.Message,
                 instance: http.Request.Path,
                 statusCode: StatusCodes.Status400BadRequest);
+        }
+    }
+
+    private static async Task<IResult> GetMyPlanProgression(
+        DateOnly? date,
+        HttpContext http,
+        IQueryHandler<GetPlanProgressionQuery, List<PlanProgressionDto>> handler)
+    {
+        if (!TryGetStudentId(http, out var studentId))
+            return UnauthorizedProblem(http);
+
+        var today = date ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var result = await handler.ExecuteAsync(
+            new GetPlanProgressionQuery(studentId, today),
+            http.RequestAborted);
+        return Results.Ok(result);
+    }
+
+    private static async Task<IResult> ProgressMyPlanEnrollment(
+        Guid planEnrollmentId,
+        ProgressPlanEnrollmentRequest request,
+        HttpContext http,
+        ICommandHandler<ProgressPlanEnrollmentCommand, PlanEnrollmentDto> handler)
+    {
+        if (!TryGetStudentId(http, out var studentId))
+            return UnauthorizedProblem(http);
+
+        try
+        {
+            var result = await handler.ExecuteAsync(
+                new ProgressPlanEnrollmentCommand(
+                    studentId,
+                    planEnrollmentId,
+                    request.OperationId,
+                    request.Choice,
+                    request.SelectedTrainingDays),
+                http.RequestAborted);
+            return Results.Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return TrainingDaysProblem(http, ex.Message, StatusCodes.Status400BadRequest, "Invalid plan progression");
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return TrainingDaysProblem(http, ex.Message, StatusCodes.Status404NotFound, "Plan progression not found");
+        }
+        catch (BootyByBeighley.Application.Common.Exceptions.PlanEnrollmentConflictException ex)
+        {
+            return TrainingDaysProblem(http, ex.Message, StatusCodes.Status409Conflict, "Plan progression conflict");
+        }
+        catch (InvalidOperationException ex)
+        {
+            return TrainingDaysProblem(http, ex.Message, StatusCodes.Status403Forbidden, "Plan progression unavailable");
         }
     }
 
@@ -382,6 +451,11 @@ public sealed record CompleteWorkoutRequest(
 }
 
 public sealed record UpdateMyTrainingDaysRequest(
+    [Required, MinLength(1)] List<DayOfWeek> SelectedTrainingDays);
+
+public sealed record ProgressPlanEnrollmentRequest(
+    Guid OperationId,
+    PlanProgressionChoice Choice,
     [Required, MinLength(1)] List<DayOfWeek> SelectedTrainingDays);
 
 public sealed record MarkWorkoutMissedRequest(

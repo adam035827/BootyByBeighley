@@ -162,6 +162,15 @@ namespace BootyByBeighley.Infrastructure.Migrations
                     b.Property<DateTime>("PlannedEndDate")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("ProgressedFromEnrollmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("ProgressionChoice")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("ProgressionOperationId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("SelectedTrainingDays")
                         .IsRequired()
                         .HasColumnType("jsonb");
@@ -186,11 +195,17 @@ namespace BootyByBeighley.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ProgressedFromEnrollmentId");
+
                     b.HasIndex("Status");
 
                     b.HasIndex("UserId");
 
                     b.HasIndex("WorkoutPlanId");
+
+                    b.HasIndex("UserId", "ProgressionOperationId")
+                        .IsUnique()
+                        .HasFilter("\"ProgressionOperationId\" IS NOT NULL");
 
                     b.HasIndex("UserId", "WorkoutPlanId")
                         .IsUnique()

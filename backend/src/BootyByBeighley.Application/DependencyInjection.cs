@@ -68,10 +68,12 @@ public static class DependencyInjection
         services.AddScoped<ICommandHandler<CompletePlanEnrollmentCommand, PlanEnrollmentLifecycleDto>, CompletePlanEnrollmentCommandHandler>();
         services.AddScoped<ICommandHandler<ArchivePlanEnrollmentCommand, PlanEnrollmentLifecycleDto>, ArchivePlanEnrollmentCommandHandler>();
         services.AddScoped<ICommandHandler<SwapPlanEnrollmentCommand, PlanEnrollmentDto>, SwapPlanEnrollmentCommandHandler>();
+        services.AddScoped<ICommandHandler<ProgressPlanEnrollmentCommand, PlanEnrollmentDto>, ProgressPlanEnrollmentCommandHandler>();
 
         // Plan Enrollment Queries
         services.AddScoped<IQueryHandler<GetStudentPlansQuery, List<StudentPlanDto>>, GetStudentPlansQueryHandler>();
         services.AddScoped<IQueryHandler<GetStudentPlanEnrollmentsQuery, List<StudentPlanEnrollmentDto>>, GetStudentPlanEnrollmentsQueryHandler>();
+        services.AddScoped<IQueryHandler<GetPlanProgressionQuery, List<PlanProgressionDto>>, GetPlanProgressionQueryHandler>();
 
         // Workout Logging Commands
         services.AddScoped<ICommandHandler<LogWorkoutCompletionCommand, WorkoutLogEntryDto>, LogWorkoutCompletionCommandHandler>();

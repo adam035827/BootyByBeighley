@@ -79,7 +79,7 @@ Coaches can assign and manage published workout plans for students from the stud
 
 - Enable Docker in CI so the implemented onboarding, matching, rule, lifecycle, ownership, CSRF, and history HTTP integration tests become mandatory.
 - Add a richer compound matching-rule editor; basic rule management and the no-match review queue are already operational.
-- Add auto-renewal and phase progression while preserving enrollment, workout, and immutable submission history.
+- Extend progression with richer questionnaire-driven phase recommendations and coach-authored alternatives beyond the configured next-phase link.
 - Define and test the product rule for changing/deleting a published plan that has active enrollments.
 - Add concurrency-focused integration coverage if the product introduces simultaneous enrollment or swap operations.
 
@@ -127,13 +127,13 @@ This feature introduces nontrivial and highly testable business logic rather tha
 
 ## Recommended Implementation Order
 
-1. Auto-renewal and questionnaire-driven phase progression
-2. Docker-enabled CI for the implemented 19-test API integration suite
+1. Docker-enabled CI for the implemented API integration suite
+2. Richer questionnaire-driven phase recommendations
 3. Richer compound matching-rule authoring
 4. Rich captioned media and native/background-audio behavior
 5. Personal Record progress and celebration UI
 
-Coach plan assignment, authenticated student-owned training-day editing, persisted five-question onboarding and retake, operation-ID idempotency, exact distinct-day selection, unique-priority first-match evaluation, server-side plan-frequency consistency, basic matching-rule CRUD, matched-plan enrollment reconciliation, persisted no-match coach review with manual plan assignment, the Monday-based weekly calendar, active-only schedules, enrollment pause/resume/complete/archive, plan swap, prior-submission and workout-history preservation, and completion-time PR detection are operational. Students still cannot assign plans or swap plans. Phase selection is not automated; subsequent work should extend these foundations rather than duplicate them.
+Coach plan assignment, authenticated student-owned training-day editing, persisted five-question onboarding and retake, operation-ID idempotency, exact distinct-day selection, unique-priority first-match evaluation, server-side plan-frequency consistency, basic matching-rule CRUD, matched-plan enrollment reconciliation, persisted no-match coach review with manual plan assignment, the Monday-based weekly calendar, active-only schedules, enrollment pause/resume/complete/archive, plan swap, linked-phase progression, expired same-plan renewal, prior-submission and workout-history preservation, and completion-time PR detection are operational. Students still cannot freely assign or swap plans outside constrained progression choices; subsequent work should extend these foundations rather than duplicate them.
 
 Each feature can be divided among the project's orchestrator, backend implementer, frontend implementer, test writer, architecture reviewer, code reviewer, and documentation agent. This makes the work suitable for demonstrating planning, delegation, implementation, validation, review, and iteration in an agentic engineering workflow.
 

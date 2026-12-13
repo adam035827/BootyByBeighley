@@ -106,6 +106,14 @@ internal sealed class PlanEnrollmentRepository(AppDbContext context) : IPlanEnro
                 ct);
     }
 
+    public Task<PlanEnrollment?> GetByProgressionOperationAsync(
+        Guid studentId,
+        Guid operationId,
+        CancellationToken ct) => context.PlanEnrollments.FirstOrDefaultAsync(
+            enrollment => enrollment.UserId == studentId &&
+                enrollment.ProgressionOperationId == operationId,
+            ct);
+
     public async Task<int> GetEnrolledCountByPlanAsync(Guid planId, CancellationToken ct)
     {
         return await context.PlanEnrollments

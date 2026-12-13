@@ -52,6 +52,12 @@ app-student-home {
     h2, p { margin: 0; }
     p:last-child { margin-top: var(--space-2); color: var(--color-text-secondary); }
   }
+  &__progression { display: grid; gap: var(--space-4); margin-bottom: var(--space-6); padding: var(--space-5); border-left: 4px solid var(--color-primary); background: rgb(203 218 240 / 0.3);
+    h2, p { margin: 0; }
+    p:last-child { margin-top: var(--space-2); color: var(--color-text-secondary); }
+    &--error { border-left-color: var(--color-error); background: rgb(179 38 62 / 0.08); p { margin: 0; color: var(--color-error); } }
+  }
+  &__progression-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
   &__retake-row { display: flex; justify-content: flex-end; margin-bottom: var(--space-4); }
   &__retake { min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--color-primary); font: inherit; font-weight: var(--font-weight-semibold); }
   &__calendar { margin-top: var(--space-8); padding-top: var(--space-6); border-top: 1px solid var(--color-border); }
