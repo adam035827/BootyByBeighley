@@ -35,6 +35,13 @@ internal sealed class OnboardingRepository(AppDbContext context) : IOnboardingRe
             .OrderByDescending(submission => submission.SubmittedAt)
             .FirstOrDefaultAsync(ct);
 
+    public Task<List<Guid>> GetResponseIdsAsync(Guid submissionId, CancellationToken ct) =>
+        context.QuestionnaireResponses
+            .Where(response => response.SubmissionId == submissionId)
+            .OrderBy(response => response.Id)
+            .Select(response => response.Id)
+            .ToListAsync(ct);
+
     public Task<List<OnboardingSubmission>> GetPendingCoachReviewsAsync(CancellationToken ct) =>
         context.OnboardingSubmissions
             .Where(submission => submission.Status == OnboardingSubmissionStatus.CoachReview)

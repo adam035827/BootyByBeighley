@@ -44,8 +44,12 @@ public sealed class SubmitOnboardingCommandHandler(
     {
         await ValidateStudentAsync(command.StudentId, userRepository, ct);
         ValidateRequest(command);
-        if (await onboardingRepository.GetByOperationIdAsync(command.StudentId, command.OperationId, ct) is not null)
-            throw new InvalidOperationException("This onboarding operation has already been submitted.");
+        var existingSubmission = await onboardingRepository.GetByOperationIdAsync(
+            command.StudentId,
+            command.OperationId,
+            ct);
+        if (existingSubmission is not null)
+            return await ReplayAsync(existingSubmission, command, ct);
 
         var activeQuestions = await questionnaireRepository.GetActiveAsync(ct);
         var questionsByNumber = activeQuestions.ToDictionary(question => question.QuestionNumber);
@@ -218,6 +222,42 @@ public sealed class SubmitOnboardingCommandHandler(
                     matchedPlan.Name,
                     matchedPlan.TrainingFrequencyDaysPerWeek),
             currentEnrollment is null ? null : ToDto(currentEnrollment));
+    }
+
+    private async Task<OnboardingSubmissionDto> ReplayAsync(
+        OnboardingSubmission existing,
+        SubmitOnboardingCommand command,
+        CancellationToken ct)
+    {
+        var originalAnswers = JsonSerializer.Deserialize<Dictionary<string, string>>(existing.AnswersJson) ?? [];
+        var originalDays = JsonSerializer.Deserialize<List<DayOfWeek>>(existing.SelectedTrainingDaysJson) ?? [];
+        if (!originalAnswers.OrderBy(pair => pair.Key).SequenceEqual(
+                command.Answers.OrderBy(pair => pair.Key)) ||
+            !originalDays.ToHashSet().SetEquals(command.SelectedTrainingDays))
+        {
+            throw new InvalidOperationException("The operation id belongs to a different onboarding submission.");
+        }
+
+        Domain.WorkoutPlans.WorkoutPlan? matchedPlan = null;
+        PlanEnrollmentEntity? enrollment = null;
+        if (existing.MatchedPlanId is Guid matchedPlanId)
+            matchedPlan = await planRepository.GetByIdAsync(matchedPlanId, ct);
+        if (existing.EnrollmentId is Guid enrollmentId)
+            enrollment = await enrollmentRepository.GetByIdAsync(enrollmentId, ct);
+
+        return new OnboardingSubmissionDto(
+            existing.Id,
+            existing.OperationId,
+            existing.SubmittedAt,
+            await onboardingRepository.GetResponseIdsAsync(existing.Id, ct),
+            existing.Status == OnboardingSubmissionStatus.CoachReview,
+            matchedPlan is null
+                ? null
+                : new MatchedPlanDto(
+                    matchedPlan.Id,
+                    matchedPlan.Name,
+                    matchedPlan.TrainingFrequencyDaysPerWeek),
+            enrollment is null ? null : ToDto(enrollment));
     }
 
     private static void ValidateRequest(SubmitOnboardingCommand command)

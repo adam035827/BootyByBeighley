@@ -1,6 +1,6 @@
 # Future Features for Agentic Engineering
 
-This document tracks course-ready work and remaining extensions of features already implemented. The weekly training calendar, coach enrollment lifecycle, authenticated student-owned training-day editing, persisted questionnaire submissions, idempotent onboarding, immutable retake reconciliation, basic priority matching-rule management, the no-match coach review queue, and manual plan assignment are operational. Auto-renewal, phase progression, richer rule authoring, richer presentation, and endpoint-level integration coverage remain pending.
+This document tracks course-ready work and remaining extensions of features already implemented. The weekly training calendar, coach enrollment lifecycle, authenticated student-owned training-day editing, persisted questionnaire submissions, idempotent onboarding, immutable retake reconciliation, basic priority matching-rule management, the no-match coach review queue, and manual plan assignment are operational. Nineteen real `WebApplicationFactory` plus Testcontainers PostgreSQL HTTP tests cover representative auth roles, CSRF, ownership, lifecycle, swap, training days, workout idempotency/PR, feedback/missed ownership, and onboarding/matching/rules/review/history behavior. They skip explicitly when Docker is unavailable. Auto-renewal, phase progression, richer rule authoring, richer presentation, and Docker-enabled CI enforcement remain pending.
 
 ## Questionnaire and Matching Baseline
 
@@ -12,7 +12,8 @@ This document tracks course-ready work and remaining extensions of features alre
 - A valid match creates or history-safely reconciles the plan enrollment. A later retake preserves prior submission history: unchanged schedules stay in place, untouched future schedules may be revised, and started/logged assignments are atomically archived and replaced. The only allowed transition of an existing pending review is manual coach resolution.
 - A no-match persists the submission and responses in `CoachReview` without creating an enrollment. The coach review queue is operational; the coach manually selects a compatible published plan and start date.
 - Coach-protected APIs and the Content tab support basic matching-rule create, update, and deactivate operations. The existing workflow does not automate phase progression or replace manual coach assignment.
-- Pending scope is questionnaire-driven phase progression, auto-renewal, richer compound rule editing, and endpoint-level authorization/CSRF/ownership integration coverage.
+- Docker-backed HTTP integration coverage exercises onboarding retry, role authorization, CSRF, rule CRUD, review/manual assignment, and history-safe matching/retake behavior; each test skips explicitly when Docker is unavailable.
+- Pending scope is questionnaire-driven phase progression, auto-renewal, and richer compound rule editing.
 
 ## 1. Student Workout Logging — Operational Calendar, Execution, and History
 
@@ -31,15 +32,15 @@ Authenticated students can consume coach-assigned active published plans, open a
 - Completed saves update personal records by canonical movement in the completion transaction and flow into the coach's recent-completion activity feed.
 - Missed saves accept an optional reason and notes. Optional 1–5 feedback accepts a coach-visible comment after completion.
 - The NSwag client is generated, and focused frontend component/backend application plus 375px E2E coverage exercise calendar, schedule, execution, and history behavior.
+- Nineteen Docker-dependent API integration tests use real `WebApplicationFactory` HTTP requests and migrated Testcontainers PostgreSQL. They cover auth roles, CSRF, ownership, lifecycle/swap/training-day history, workout idempotency and PR persistence, feedback/missed ownership, and onboarding/matching/rules/review/history. The suite skips explicitly without Docker.
 
 ### Remaining Scope
 
-- Add endpoint integration coverage for persisted onboarding submissions, duplicate operation handling, review/manual assignment, and matched-enrollment reconciliation.
+- Enable Docker in CI so the implemented API suite runs and gates changes instead of skipping in environments without Docker.
 - Add a rich captioned video player and native background-audio/session behavior.
 - Add a PR history/celebration UI (dated student workout history is already operational).
 - Add coach activity event types/presentation for missed workouts and feedback; the current feed only projects completed workouts.
-- Add endpoint-level integration tests for Student/Coach authorization, ownership, CSRF, active/published enrollment validation, idempotent replay, feedback persistence, and coach activity propagation.
-- Add an authenticated Playwright workflow and dedicated mobile viewport coverage.
+- Add an authenticated Playwright workflow and dedicated mobile viewport coverage where it is not already covered by the current phone-width suite.
 
 ### Operational Acceptance Baseline
 
@@ -52,13 +53,13 @@ Authenticated students can consume coach-assigned active published plans, open a
 
 ### Remaining Acceptance Criteria
 
-- Endpoint integration tests prove cross-student training-day and schedule access is rejected, exact-frequency ownership rules hold, onboarding cannot access another student, and feedback/completion activity reaches the expected coach workflow.
+- CI provisions Docker and executes the 19 implemented API integration tests rather than allowing their explicit local/environment skip to conceal regressions.
 - Auto-renewal and phase progression preserve existing enrollment, workout, and onboarding submission history. They are future work and do not replace operational manual coach assignment.
 - Rich media playback keeps captions, transcripts, and background-audio behavior usable on mobile.
 
 ### Course Value
 
-The remaining work extends endpoint-security integration, progression automation, rich media, and progress UI around operational onboarding, enrollment, calendar, and workout vertical slices.
+The remaining work extends CI enforcement, progression automation, rich media, and progress UI around operational, endpoint-tested onboarding, enrollment, calendar, and workout vertical slices.
 
 ## 2. Coach Workout Plan Assignment — Operational Lifecycle
 
@@ -76,11 +77,11 @@ Coaches can assign and manage published workout plans for students from the stud
 
 ### Remaining Scope
 
-- Add endpoint integration coverage for onboarding submission idempotency, unique-priority matching, coach rule CRUD, no-match review, manual assignment, and history-safe matched enrollment.
+- Enable Docker in CI so the implemented onboarding, matching, rule, lifecycle, ownership, CSRF, and history HTTP integration tests become mandatory.
 - Add a richer compound matching-rule editor; basic rule management and the no-match review queue are already operational.
 - Add auto-renewal and phase progression while preserving enrollment, workout, and immutable submission history.
 - Define and test the product rule for changing/deleting a published plan that has active enrollments.
-- Add endpoint-level authorization, CSRF, ownership, concurrency, and history-preservation integration tests.
+- Add concurrency-focused integration coverage if the product introduces simultaneous enrollment or swap operations.
 
 ### Current Acceptance Rules
 
@@ -95,7 +96,7 @@ Coaches can assign and manage published workout plans for students from the stud
 
 ### Course Value
 
-- The operational slice exercises domain invariants, lifecycle state transitions, active/history modeling, student ownership, persistence constraints, role-based authorization, generated API integration, persisted onboarding, manual review assignment, mobile interaction, and automated component/application/E2E testing. Remaining enrollment work extends auto-renewal, phase progression, richer matching administration, and endpoint integration coverage rather than rebuilding assignment, review, onboarding, or self-service day editing.
+- The operational slice exercises domain invariants, lifecycle state transitions, active/history modeling, student ownership, persistence constraints, role-based authorization, generated API integration, persisted onboarding, manual review assignment, mobile interaction, and automated component/application/API/E2E testing. The 19-test Docker-backed suite implements representative endpoint coverage; remaining enrollment work extends progression, richer matching administration, concurrency, and CI enforcement rather than rebuilding assignment, review, onboarding, or self-service day editing.
 
 ## 3. Personal Record Progress and Student/Coach UI
 
@@ -108,13 +109,13 @@ The backend already detects personal records by canonical movement during comple
 - Build a student progress dashboard with movement selection, summary metrics, and a progress chart.
 - Allow coaches to view progress for their assigned students.
 - Preserve the existing operation-ID/transaction idempotency when extending record calculations.
-- Add endpoint integration coverage for existing PR detection, plus calculation tests, richer query tests, Angular component tests, and an end-to-end test.
+- The existing PR detection and replay behavior already has Docker-backed API integration coverage; add calculation, richer-query, Angular component, and E2E tests for future presentation/query extensions.
 
 ### Acceptance Criteria
 
 - Preserve the implemented behavior: completion updates a personal record only when heaviest weight improves.
 - Preserve idempotent completion behavior so replaying the same operation does not duplicate records.
-- Add endpoint/integration and boundary coverage for any expanded record calculations and the existing transactional update path.
+- Add endpoint/integration and boundary coverage for any expanded record calculations, while retaining the existing transactional HTTP coverage.
 - Students can only see their own progress.
 - Coaches can only view progress for students they are authorized to manage.
 - The dashboard supports loading, empty, error, and populated states.
@@ -126,8 +127,8 @@ This feature introduces nontrivial and highly testable business logic rather tha
 
 ## Recommended Implementation Order
 
-1. Endpoint integration coverage for Student/Coach authorization, ownership, CSRF, lifecycle actions, swaps, training-day updates, onboarding submission idempotency, matching-rule CRUD, no-match review/manual assignment, and history preservation
-2. Auto-renewal and questionnaire-driven phase progression
+1. Auto-renewal and questionnaire-driven phase progression
+2. Docker-enabled CI for the implemented 19-test API integration suite
 3. Richer compound matching-rule authoring
 4. Rich captioned media and native/background-audio behavior
 5. Personal Record progress and celebration UI
@@ -157,10 +158,15 @@ Before code changes are accepted by the agentic system, automated checks must va
 - **What passes tell you:** Component logic works correctly; Signal-driven state management handles state transitions; RxJS subscription cancellation prevents race conditions; error handling and retry logic function as designed
 - **Current status:** 7/7 tests passing for activity-feed component; test suite covers initial load, range switching, empty state, error with retry, and race-condition regressions
 
-**4. End-to-End Tests (Playwright)**
+**4. Backend API Integration Tests**
+- **Command:** `cd backend/tests/BootyByBeighley.Infrastructure.Tests && dotnet test --filter FullyQualifiedName~IntegrationTests`
+- **What passes tell you:** Nineteen real HTTP scenarios pass through `WebApplicationFactory` against a migrated Testcontainers PostgreSQL database, including role/CSRF/ownership boundaries and the operational lifecycle/onboarding/workout flows.
+- **Current status:** Implemented and environment-dependent. `[DockerFact]` skips the suite explicitly when Docker is unavailable; CI enablement is required to make the coverage a reliable gate.
+
+**5. End-to-End Tests (Playwright)**
 - **Command:** `cd frontend/app && npx playwright test` (from `frontend/app` with backend running)
 - **What passes tell you:** Full integration works end-to-end; frontend API routing is correct; filters and refresh buttons trigger correct backend calls; data flows through all layers without errors
-- **Current status:** Passing test in `frontend/app/e2e/activity-feed.spec.ts` validates filter switching, refresh endpoint calls, and data rendering
+- **Current status:** The maintained suite covers student and coach workflows, including 375px layouts across configured browsers.
 
 ### Recommended GitHub Actions Workflow
 
@@ -169,6 +175,7 @@ Create `.github/workflows/ci.yml` to run on all pull requests:
 1. **Backend Validation** (always)
    - Restore and build .NET project
    - Report any compilation errors
+   - Provision Docker and run the 19 API integration tests as a required gate; do not treat Docker-unavailable skips as a successful release signal
 
 2. **Frontend Validation** (always)
    - Install dependencies
@@ -188,9 +195,10 @@ Create `.github/workflows/ci.yml` to run on all pull requests:
 ### Acceptance Criteria for CI/CD Implementation
 
 - All pull requests must pass backend build before merge
+- All pull requests must run the Docker-backed API integration suite without environment skips and pass all 19 tests before merge
 - All pull requests must pass frontend build and unit tests before merge
 - The workflow reports which check failed and why (not generic "build failed")
-- Developers can run the same checks locally before pushing (reproducible locally)
+- Developers can run the same checks locally before pushing (reproducible locally, with Docker for integration coverage)
 - The workflow completes in under 5 minutes for common PRs
 - Flaky tests are identified and fixed or made deterministic
 

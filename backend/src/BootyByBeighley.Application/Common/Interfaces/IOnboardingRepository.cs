@@ -9,6 +9,7 @@ public interface IOnboardingRepository
     Task<OnboardingSubmission?> GetByOperationIdAsync(Guid userId, Guid operationId, CancellationToken ct);
     Task<OnboardingSubmission?> GetLatestAsync(Guid userId, CancellationToken ct);
     Task<OnboardingSubmission?> GetLatestMatchedAsync(Guid userId, CancellationToken ct);
+    Task<List<Guid>> GetResponseIdsAsync(Guid submissionId, CancellationToken ct);
     Task<List<OnboardingSubmission>> GetPendingCoachReviewsAsync(CancellationToken ct);
     Task SaveSubmissionAsync(
         OnboardingSubmission submission,

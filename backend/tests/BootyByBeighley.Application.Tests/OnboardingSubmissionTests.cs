@@ -244,7 +244,33 @@ public sealed class OnboardingSubmissionTests
     }
 
     [Fact]
-    public async Task Submit__GivenDuplicateOperationId__RejectsDuplicate()
+    public async Task Submit__GivenSameOperationAndPayload__ReplaysCommittedResult()
+    {
+        var fixture = CreateFixture();
+        var command = ValidCommand(fixture);
+        var existing = OnboardingSubmission.Create(
+            fixture.Student.Id,
+            command.OperationId,
+            JsonSerializer.Serialize(command.Answers),
+            JsonSerializer.Serialize(command.SelectedTrainingDays),
+            DateTime.UtcNow);
+        fixture.OnboardingRepository
+            .GetByOperationIdAsync(fixture.Student.Id, command.OperationId, Arg.Any<CancellationToken>())
+            .Returns(existing);
+        fixture.OnboardingRepository.GetResponseIdsAsync(existing.Id, Arg.Any<CancellationToken>())
+            .Returns([Guid.NewGuid(), Guid.NewGuid()]);
+
+        var result = await fixture.Handler.ExecuteAsync(command, CancellationToken.None);
+
+        Assert.Equal(existing.Id, result.SubmissionId);
+        Assert.True(result.RequiresCoachReview);
+        Assert.Equal(2, result.ResponseIds.Count);
+        await fixture.OnboardingRepository.DidNotReceiveWithAnyArgs().SaveSubmissionAsync(
+            default!, default!, default, default, default, default, default);
+    }
+
+    [Fact]
+    public async Task Submit__GivenOperationIdWithDifferentPayload__RejectsReuse()
     {
         var fixture = CreateFixture();
         var command = ValidCommand(fixture);
@@ -261,7 +287,7 @@ public sealed class OnboardingSubmissionTests
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             fixture.Handler.ExecuteAsync(command, CancellationToken.None));
 
-        Assert.Contains("already been submitted", exception.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("different onboarding submission", exception.Message, StringComparison.OrdinalIgnoreCase);
         await fixture.OnboardingRepository.DidNotReceiveWithAnyArgs().SaveSubmissionAsync(
             default!, default!, default, default, default, default, default);
     }

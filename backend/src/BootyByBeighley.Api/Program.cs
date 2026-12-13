@@ -174,3 +174,5 @@ app.MapProgressEndpoints();
 app.MapOnboardingEndpoints();
 
 app.Run();
+
+public partial class Program;
