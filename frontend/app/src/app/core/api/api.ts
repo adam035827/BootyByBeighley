@@ -3304,6 +3304,16 @@ export interface MovementItemDto {
     [key: string]: any;
 }
 
+export interface MovementProgressDto {
+    movementId: string;
+    movementName: string;
+    maxWeightKg: number;
+    achievedAt: string;
+    history: PersonalRecordHistoryDto[];
+
+    [key: string]: any;
+}
+
 export interface MovementVideoUploadDto {
     movementId: string;
     videoUrl: string;
@@ -3374,6 +3384,14 @@ export interface OnboardingSubmissionSummaryDto {
 export interface PersonalRecordDetectionDto {
     movementId: string;
     weight: number;
+
+    [key: string]: any;
+}
+
+export interface PersonalRecordHistoryDto {
+    date: string;
+    maxWeightKg: number;
+    bestReps: number;
 
     [key: string]: any;
 }
@@ -3532,6 +3550,7 @@ export interface StudentProgressDto {
     workoutsCompleted: number;
     workoutsMissed: number;
     personalRecords: number;
+    movements: MovementProgressDto[];
 
     [key: string]: any;
 }

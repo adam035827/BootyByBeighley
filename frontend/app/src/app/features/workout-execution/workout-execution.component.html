@@ -53,6 +53,12 @@
         Back to workouts
       </button>
 
+      @if (outcome() === 'completed' && newPersonalRecords().length > 0) {
+        <button class="workout-execution__secondary" type="button" (click)="showProgress()">
+          View progress
+        </button>
+      }
+
       @if (outcome() === 'completed' && feedbackSubmitted()) {
         <p class="workout-execution__feedback-saved" role="status">Feedback sent to your coach.</p>
       }

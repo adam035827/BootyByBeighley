@@ -190,6 +190,10 @@ export class StudentHomeComponent implements OnInit {
     await this.router.navigateByUrl('/student/history');
   }
 
+  async showProgress(): Promise<void> {
+    await this.router.navigateByUrl('/student/progress');
+  }
+
   async retakeQuestionnaire(): Promise<void> {
     await this.router.navigateByUrl('/student/onboarding?retake=true');
   }

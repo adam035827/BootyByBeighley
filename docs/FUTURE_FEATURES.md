@@ -98,16 +98,16 @@ Coaches can assign and manage published workout plans for students from the stud
 
 - The operational slice exercises domain invariants, lifecycle state transitions, active/history modeling, student ownership, persistence constraints, role-based authorization, generated API integration, persisted onboarding, manual review assignment, mobile interaction, and automated component/application/API/E2E testing. The 19-test Docker-backed suite implements representative endpoint coverage; remaining enrollment work extends progression, richer matching administration, concurrency, and CI enforcement rather than rebuilding assignment, review, onboarding, or self-service day editing.
 
-## 3. Personal Record Progress and Student/Coach UI
+## 3. Personal Record Progress and Coach UI
 
-The backend already detects personal records by canonical movement during completed workout saves. The remaining feature is presentation, richer queries, and validation coverage.
+The student experience now detects and celebrates personal records, exposes current records and chronological movement history, and provides a mobile progress chart. Remaining work extends presentation to coaches and broader metrics.
 
 ### Scope
 
 - Extend the existing heaviest-weight detection into broader progress records such as estimated one-repetition maximum and highest repetitions at a given weight where product semantics are approved.
-- Add API queries for movement history and current personal records.
-- Build a student progress dashboard with movement selection, summary metrics, and a progress chart.
-- Allow coaches to view progress for their assigned students.
+- Extend the implemented movement history and current-record API with coach-authorized student progress access.
+- Add estimated one-repetition maximum and repetition-based trend views when product semantics are approved.
+- Add a coach progress surface with student ownership/assignment boundaries.
 - Preserve the existing operation-ID/transaction idempotency when extending record calculations.
 - The existing PR detection and replay behavior already has Docker-backed API integration coverage; add calculation, richer-query, Angular component, and E2E tests for future presentation/query extensions.
 
@@ -131,7 +131,7 @@ This feature introduces nontrivial and highly testable business logic rather tha
 2. Richer questionnaire-driven phase recommendations
 3. Richer compound matching-rule authoring
 4. Rich captioned media and native/background-audio behavior
-5. Personal Record progress and celebration UI
+5. Coach PR visibility and branded celebration media
 
 Coach plan assignment, authenticated student-owned training-day editing, persisted five-question onboarding and retake, operation-ID idempotency, exact distinct-day selection, unique-priority first-match evaluation, server-side plan-frequency consistency, basic matching-rule CRUD, matched-plan enrollment reconciliation, persisted no-match coach review with manual plan assignment, the Monday-based weekly calendar, active-only schedules, enrollment pause/resume/complete/archive, plan swap, linked-phase progression, expired same-plan renewal, prior-submission and workout-history preservation, and completion-time PR detection are operational. Students still cannot freely assign or swap plans outside constrained progression choices; subsequent work should extend these foundations rather than duplicate them.
 

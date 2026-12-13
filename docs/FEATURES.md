@@ -72,10 +72,10 @@ For the full product definition and all planned features see `docs/APP.md`.
 ---
 
 ### Personal Records (PRs)
-- **Status**: 🟡 Partial — automatic backend detection operational; student/coach PR presentation pending
-- **Layer**: backend (Domain + Application + Infrastructure + API)
-- **Pattern**: Domain-driven design with repository pattern and transactional automatic detection
-- **Description**: Completion logging tracks the heaviest weight ever logged for each canonical movement per student across all time and plans. New PRs are detected when a completion saves a weight exceeding the previous best, and the completion response identifies those changes. Student celebration/history UI and coach PR attention presentation remain pending.
+- **Status**: ✅ Student progress operational; coach view and branded media pending
+- **Layer**: backend (Domain + Application + Infrastructure + API) + frontend
+- **Pattern**: Transactional automatic detection, authenticated read model, generated NSwag client, and responsive Signal UI
+- **Description**: Completion logging tracks the heaviest weight ever logged for each canonical movement per student across all time and plans. New PRs are detected when a completion saves a weight exceeding the previous best, returned on the completion response, and celebrated in the saved-workout state. The `/student/progress` view provides workout totals, current records, movement selection, a chronological weight chart, and recent-session history. Coach presentation and branded celebration media remain pending.
 - **Key files**:
   - `src/BootyByBeighley.Domain/PersonalRecords/PersonalRecord.cs`
   - `src/BootyByBeighley.Application/Features/PersonalRecords/` (commands & queries)
@@ -374,10 +374,10 @@ For the full product definition and all planned features see `docs/APP.md`.
 
 ---
 
-### PR Celebration Screen
-- **Status**: 📋 Planned
-- **Layer**: frontend
-- **Description**: In-app celebration screen shown to student when a new personal record is detected. Displays branded congratulatory image (uploaded by coach, applied globally to all students). Triggered automatically after workout log save.
+### PR Celebration and Progress Screen
+- **Status**: ✅ Operational student celebration and progress view
+- **Layer**: backend + frontend
+- **Description**: After a completion response reports new PRs, the saved-workout state names each movement and weight and links to a mobile Progress view. The view includes current records, selected-movement weight history, and recent sessions. A globally branded congratulatory image remains future work.
 
 ---
 

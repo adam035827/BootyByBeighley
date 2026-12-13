@@ -365,6 +365,11 @@ export class WorkoutExecutionComponent {
     await this.router.navigateByUrl('/student');
   }
 
+  async showProgress(): Promise<void> {
+    if (this.savedLog() && this.outcome()) this.clearOperationIdForRoute();
+    await this.router.navigateByUrl('/student/progress');
+  }
+
   private currentRouteKey(): string | null {
     const planEnrollmentId = this.planEnrollmentId();
     const workoutId = this.workoutId();

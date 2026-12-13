@@ -176,9 +176,9 @@ A student's record of completing a workout.
 ### Personal Record (PR)
 - A PR is the **heaviest weight ever logged for a specific movement** by a student, across all time and all plans.
 - A new PR is automatically detected the moment a student saves a log entry with a weight exceeding their previous best for that movement.
-- When a new PR is detected, a **PR celebration screen** is shown to the student in-app.
-- The coach can upload a single **branded congratulatory image** that appears on the celebration screen for every PR event. This image is managed in the admin and applies globally.
-- PRs are tracked per movement, not per workout or plan.
+- When a new PR is detected, the saved-workout state celebrates it and links directly to the student's Progress view.
+- The Progress view shows workout totals, every current movement record, and chronological weighted history with a movement selector.
+- A coach-managed branded congratulatory image remains planned. PRs are tracked per movement, not per workout or plan.
 
 ### Offline Workout Download *(future feature)*
 - Students will be able to download a workout to their device for use without a network connection (e.g. at the gym).

@@ -1,0 +1,108 @@
+<main class="student-progress">
+  <header class="student-progress__header">
+    <button
+      type="button"
+      class="student-progress__back"
+      aria-label="Back to workouts"
+      (click)="backHome()"
+    >
+      <span aria-hidden="true">&larr;</span>
+    </button>
+    <div>
+      <p class="student-progress__eyebrow">Your training</p>
+      <h1>Progress</h1>
+    </div>
+  </header>
+
+  <section class="student-progress__content" aria-live="polite">
+    @if (isLoading()) {
+      <p class="student-progress__state" role="status">Loading your progress...</p>
+    } @else if (error()) {
+      <div class="student-progress__state student-progress__error" role="alert">
+        <h2>We could not load your progress</h2>
+        <p>{{ error() }}</p>
+        <button type="button" class="student-progress__primary" (click)="load()">Try again</button>
+      </div>
+    } @else if (progress(); as data) {
+      <div class="student-progress__summary" aria-label="Training summary">
+        <div>
+          <strong>{{ data.workoutsCompleted }}</strong>
+          <span>Completed</span>
+        </div>
+        <div>
+          <strong>{{ data.personalRecords }}</strong>
+          <span>Personal records</span>
+        </div>
+        <div>
+          <strong>{{ data.workoutsMissed }}</strong>
+          <span>Missed</span>
+        </div>
+      </div>
+
+      @if (data.movements.length === 0) {
+        <section class="student-progress__empty">
+          <p class="student-progress__eyebrow">Your first record</p>
+          <h2>Weighted sets become progress.</h2>
+          <p>Complete a workout with weight to start tracking your personal records here.</p>
+          <button type="button" class="student-progress__primary" (click)="backHome()">Back to workouts</button>
+        </section>
+      } @else {
+        <section class="student-progress__records" aria-labelledby="records-heading">
+          <div class="student-progress__section-heading">
+            <div>
+              <p class="student-progress__eyebrow">Personal records</p>
+              <h2 id="records-heading">Choose a movement</h2>
+            </div>
+            <label>
+              <span class="student-progress__sr-only">Movement</span>
+              <select [value]="selectedMovementId()" (change)="selectMovement($event)">
+                @for (movement of sortMovements(data.movements); track movement.movementId) {
+                  <option [value]="movement.movementId">{{ movement.movementName }}</option>
+                }
+              </select>
+            </label>
+          </div>
+
+          @if (selectedMovement(); as movement) {
+            <article class="student-progress__record">
+              <div class="student-progress__record-value">
+                <span>Current record</span>
+                <strong>{{ movement.maxWeightKg }} <small>kg</small></strong>
+                <p>Set {{ formatAchievedAt(movement.achievedAt) }}</p>
+              </div>
+
+              <div class="student-progress__chart" role="img" [attr.aria-label]="movement.movementName + ' weight history'">
+                @for (entry of movement.history; track entry.date) {
+                  <div class="student-progress__bar-column">
+                    <span class="student-progress__bar-value">{{ entry.maxWeightKg }}</span>
+                    <div class="student-progress__bar-track">
+                      <span
+                        class="student-progress__bar"
+                        [style.height.%]="chartHeight(entry.maxWeightKg)"
+                      ></span>
+                    </div>
+                    <time>{{ formatDate(entry.date) }}</time>
+                  </div>
+                }
+              </div>
+
+              <div class="student-progress__history-heading">
+                <h3>Recent sessions</h3>
+                <span>{{ movement.history.length }}</span>
+              </div>
+              <ol class="student-progress__history">
+                @for (entry of movement.history.slice().reverse(); track entry.date) {
+                  <li>
+                    <time>{{ formatDate(entry.date) }}</time>
+                    <strong>{{ entry.maxWeightKg }} kg</strong>
+                    <span>up to {{ entry.bestReps }} reps</span>
+                  </li>
+                }
+              </ol>
+            </article>
+          }
+        </section>
+      }
+    }
+  </section>
+</main>

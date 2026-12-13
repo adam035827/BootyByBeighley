@@ -53,6 +53,7 @@ const completedLog: WorkoutLogEntryDto = {
 
 describe('WorkoutExecutionComponent', () => {
   let fixture: ComponentFixture<WorkoutExecutionComponent>;
+  let router: Router;
   let studentClient: {
     getWorkoutExecution: ReturnType<typeof vi.fn>;
     completeWorkout: ReturnType<typeof vi.fn>;
@@ -77,6 +78,7 @@ describe('WorkoutExecutionComponent', () => {
         { provide: ErrorService, useValue: { extractMessage: vi.fn().mockReturnValue('Server error') } },
       ],
     }).compileComponents();
+    router = TestBed.inject(Router);
   });
 
   function createComponent(): void {
@@ -339,6 +341,9 @@ describe('WorkoutExecutionComponent', () => {
         (button: HTMLButtonElement) => button.textContent?.includes('Back to workouts'),
       ),
     ).toBe(true);
+    const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    await fixture.componentInstance.showProgress();
+    expect(navigate).toHaveBeenCalledWith('/student/progress');
   });
 
   it('announces feedback saving separately and exposes disclosure semantics', () => {

@@ -53,6 +53,13 @@ export const routes: Routes = [
             m => m.WorkoutHistoryComponent,
           ),
       },
+      {
+        path: 'progress',
+        loadComponent: () =>
+          import('./features/student-progress/student-progress.component').then(
+            m => m.StudentProgressComponent,
+          ),
+      },
     ],
   },
   {

@@ -395,10 +395,12 @@ describe('StudentHomeComponent', () => {
     const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
 
     await fixture.componentInstance.showHistory();
+    await fixture.componentInstance.showProgress();
     await fixture.componentInstance.logout();
 
     expect(navigate).toHaveBeenNthCalledWith(1, '/student/history');
-    expect(navigate).toHaveBeenNthCalledWith(2, '/login');
+    expect(navigate).toHaveBeenNthCalledWith(2, '/student/progress');
+    expect(navigate).toHaveBeenNthCalledWith(3, '/login');
     expect(auth.logout).toHaveBeenCalledTimes(1);
   });
 });
